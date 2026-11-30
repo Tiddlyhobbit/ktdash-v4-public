@@ -7,14 +7,16 @@ import { getRandom } from '@/lib/utils/utils'
 import { RosterPlain } from '@/types'
 import { useEffect, useState } from 'react'
 import { GiRollingDices } from 'react-icons/gi'
-import { FiStar } from 'react-icons/fi'
+import { FiEye, FiEyeOff, FiStar } from 'react-icons/fi'
 
 type RosterOpsProps = {
   roster?: RosterPlain | null
   onRosterUpdate?: (updatedRoster: RosterPlain) => void
+  // A game is in progress: op selections and the primary op can't be changed
+  locked?: boolean
 }
 
-export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
+export default function RosterOps({ roster, onRosterUpdate, locked = false }: RosterOpsProps) {
   /*
     Everything below is persisted in localStorage, which the server cannot see.
     Reading it while rendering makes the client's first render disagree with the
@@ -29,6 +31,15 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
   const [selectedTacOpTitle, setSelectedTacOpTitle] = useState('')
   const [startingEnemyOps, setStartingEnemyOps] = useState('0')
   const [primaryOp, setPrimaryOp] = useState('')
+  // The primary op is secret during a game: hidden by default, revealable on demand
+  const [revealPrimary, setRevealPrimary] = useState(false)
+  useEffect(() => {
+    // Hide it again whenever a game starts (or ends)
+    setRevealPrimary(false)
+  }, [locked])
+  const primaryHidden = locked && !revealPrimary
+  // The primary op as it should be shown right now ('' while hidden)
+  const shownPrimaryOp = primaryHidden ? '' : primaryOp
 
   useEffect(() => {
     setCritOpsSetting(getSetting('critOps'))
@@ -95,6 +106,21 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
 
   return (
     <div className="max-w-3xl items-center mx-auto">
+      {locked && (
+        <div className="flex items-center gap-2 text-sm text-main mb-2">
+          <p className="flex-1">Game in progress - op selections are locked until the game is ended.</p>
+          {primaryOp && (
+            <button
+              type="button"
+              className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
+              onClick={() => setRevealPrimary(!revealPrimary)}
+            >
+              {revealPrimary ? <FiEyeOff /> : <FiEye />}
+              {revealPrimary ? 'Hide primary op' : 'Show primary op'}
+            </button>
+          )}
+        </div>
+      )}
       {/* Selectors for CritOp, TacOp, and KillOp (starting enemy operatives) */}
                     
       {/* CritOp Selector */}
@@ -103,7 +129,8 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
           <span className="text-sm w-20">CritOp:</span>
           <div className="flex flex-1">
             <select
-              className="flex-1 h-8 px-3 text-sm bg-card border border-border rounded-l-md appearance-none"
+              className="flex-1 h-8 px-3 text-sm bg-card border border-border rounded-l-md appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={locked}
               value={selectedCritOpTitle}
               onChange={(e) => setSelectedCritOpTitle(e.target.value)}
             >
@@ -116,7 +143,8 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
             </select>
             <button
               type="button"
-              className="w-8 h-8 flex items-center justify-center text-lg border border-border border-l-0 rounded-r-md bg-zinc-900 hover:bg-zinc-800"
+              className="w-8 h-8 flex items-center justify-center text-lg border border-border border-l-0 rounded-r-md bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-zinc-900"
+              disabled={locked}
               onClick={() => {
                 if (critOps.length === 0) return
                 const currentCritOpTitle = selectedCritOpTitle
@@ -141,7 +169,8 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
           <span className="text-sm w-20">TacOp:</span>
           <div className="flex flex-1">
             <select
-              className="flex-1 h-8 px-3 text-sm bg-card border border-border rounded-l-md appearance-none"
+              className="flex-1 h-8 px-3 text-sm bg-card border border-border rounded-l-md appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={locked}
               value={selectedTacOpTitle}
               onChange={(e) => setSelectedTacOpTitle(e.target.value)}
             >
@@ -154,7 +183,8 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
             </select>
             <button
               type="button"
-              className="w-8 h-8 flex items-center justify-center text-lg border border-border border-l-0 rounded-r-md bg-zinc-900 hover:bg-zinc-800"
+              className="w-8 h-8 flex items-center justify-center text-lg border border-border border-l-0 rounded-r-md bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-zinc-900"
+              disabled={locked}
               onClick={() => {
                 if (teamTacOps.length === 0) return
                 const currentTacOpTitle = selectedTacOpTitle
@@ -179,7 +209,8 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
           <span className="text-sm w-20">KillOp:</span>
           <div className="flex flex-1">
             <select
-              className="flex-1 h-8 px-3 text-sm bg-card border border-border rounded-md appearance-none"
+              className="flex-1 h-8 px-3 text-sm bg-card border border-border rounded-md appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={locked}
               value={startingEnemyOps}
               onChange={(e) => setStartingEnemyOps(e.target.value)}
             >
@@ -207,9 +238,10 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
             <h5 className="text-main flex-1">CritOp: {selectedCritOp.title}</h5>
             <button
               type="button"
-              title="Set as primary op"
+              title={locked ? `Primary op is locked${primaryHidden ? ' and hidden' : ''} while a game is in progress` : 'Set as primary op'}
+              disabled={locked}
               onClick={() => setPrimaryOp(primaryOp === 'crit' ? '' : 'crit')}
-              className={`text-xl ${primaryOp === 'crit' ? 'text-main' : 'text-muted-foreground opacity-30 hover:opacity-70'}`}
+              className={`text-xl disabled:cursor-not-allowed ${shownPrimaryOp === 'crit' ? 'text-main' : `text-muted-foreground opacity-30 ${locked ? '' : 'hover:opacity-70'}`}`}
             >
               <FiStar />
             </button>
@@ -224,9 +256,10 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
             <h5 className="text-main flex-1">TacOp: {selectedTacOp.title}</h5>
             <button
               type="button"
-              title="Set as primary op"
+              title={locked ? `Primary op is locked${primaryHidden ? ' and hidden' : ''} while a game is in progress` : 'Set as primary op'}
+              disabled={locked}
               onClick={() => setPrimaryOp(primaryOp === 'tac' ? '' : 'tac')}
-              className={`text-xl ${primaryOp === 'tac' ? 'text-main' : 'text-muted-foreground opacity-30 hover:opacity-70'}`}
+              className={`text-xl disabled:cursor-not-allowed ${shownPrimaryOp === 'tac' ? 'text-main' : `text-muted-foreground opacity-30 ${locked ? '' : 'hover:opacity-70'}`}`}
             >
               <FiStar />
             </button>
@@ -241,9 +274,10 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
             <h5 className="text-main flex-1">KillOp:</h5>
             <button
               type="button"
-              title="Set as primary op"
+              title={locked ? `Primary op is locked${primaryHidden ? ' and hidden' : ''} while a game is in progress` : 'Set as primary op'}
+              disabled={locked}
               onClick={() => setPrimaryOp(primaryOp === 'kill' ? '' : 'kill')}
-              className={`text-xl ${primaryOp === 'kill' ? 'text-main' : 'text-muted-foreground opacity-30 hover:opacity-70'}`}
+              className={`text-xl disabled:cursor-not-allowed ${shownPrimaryOp === 'kill' ? 'text-main' : `text-muted-foreground opacity-30 ${locked ? '' : 'hover:opacity-70'}`}`}
             >
               <FiStar />
             </button>

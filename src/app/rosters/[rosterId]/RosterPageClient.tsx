@@ -5,6 +5,7 @@ import AddOpForm from '@/components/op/AddOpForm'
 import OpCard from '@/components/op/OpCard'
 import BattlesTab from '@/components/roster/BattlesTab'
 import EditRosterForm from '@/components/roster/EditRosterForm'
+import EndGameModal from '@/components/roster/EndGameModal'
 import RosterCardMenu from '@/components/roster/RosterCardMenu'
 import RosterEquipment from '@/components/roster/RosterEquipment'
 import RosterOps from '@/components/roster/RosterOps'
@@ -17,6 +18,7 @@ import CountBadge from '@/components/ui/CountBadge'
 import PageTitle from '@/components/ui/PageTitle'
 import { GAME } from '@/lib/config/game_config'
 import { getSetting } from '@/lib/settings'
+import { getGameInProgressRosterId, setGameInProgressRosterId } from '@/lib/utils/gameState'
 import { getOpPortraitUrl, getRosterPortraitUrl, toEpochMs } from '@/lib/utils/imageUrls'
 import { TacOps, TacOps2024 } from '@/lib/utils/operations'
 import { showInfoModal } from '@/lib/utils/showInfoModal'
@@ -31,7 +33,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FaPencil } from 'react-icons/fa6'
-import { FiDownload, FiInfo, FiList, FiMoreVertical, FiPrinter, FiRotateCcw, FiStar } from 'react-icons/fi'
+import { FiDownload, FiFlag, FiInfo, FiList, FiMoreVertical, FiPlay, FiPrinter, FiRotateCcw, FiStar } from 'react-icons/fi'
 import { toast } from 'sonner'
 import OpponentTab from './OpponentTab'
 
@@ -99,6 +101,38 @@ export default function RosterPageClient({
   const [carouselStartIndex, setCarouselStartIndex] = useState(0)
   const [showDeploymentModal, setShowDeploymentModal] = useState(false)
   const [showHelpModal, setShowHelpModal] = useState(false)
+  const [showEndGameModal, setShowEndGameModal] = useState(false)
+
+  // Roster the current game was started from ('' = no game in progress).
+  // Stored in localStorage, so it is loaded after mount to avoid a hydration mismatch.
+  const [gameRosterId, setGameRosterId] = useState('')
+  useEffect(() => {
+    setGameRosterId(getGameInProgressRosterId())
+  }, [])
+  const gameInProgressHere = gameRosterId === roster.rosterId
+
+  const updateGameRosterId = (rosterId: string) => {
+    setGameInProgressRosterId(rosterId)
+    setGameRosterId(rosterId)
+  }
+
+  const startGame = () => {
+    updateGameRosterId(roster.rosterId)
+    toast.success('Game started - op selections are locked until the game ends')
+  }
+
+  const endGame = async () => {
+    const ok = await resetRoster()
+    if (!ok) return
+    updateGameRosterId('')
+    setShowEndGameModal(false)
+  }
+
+  const abandonGame = () => {
+    updateGameRosterId('')
+    setShowEndGameModal(false)
+    toast.success('Game no longer tracked - op selections unlocked')
+  }
 
   // Automatically show the Roster Help content the first time a user looks at one of their Rosters
   // Maintain "seen" state in localStorage
@@ -297,9 +331,11 @@ export default function RosterPageClient({
       // Reset all ops' activation state
       setOps(prev => prev.map(op => ({ ...op, isActivated: false })))
       toast.success('Roster reset')
+      return true
     } else {
       console.error('Failed to reset game')
       toast.error('Failed to reset roster')
+      return false
     }
   }
 
@@ -559,6 +595,25 @@ export default function RosterPageClient({
             <h6 className="font-bold text-main invisible">1</h6>
             <div key="resetEditRoster" className="flex items-center">
               <div className="flex gap-2 items-center justify-center">
+                {gameInProgressHere ? (
+                  <button
+                    title="End game"
+                    className="flex items-center justify-center rounded border border-main text-main w-6 h-6 text-lg"
+                    onClick={() => setShowEndGameModal(true)}
+                  >
+                    <FiFlag/>
+                  </button>
+                ) : (
+                  <button
+                    title={gameRosterId ? 'A game is in progress on another roster' : 'Start game'}
+                    className={clsx('flex items-center justify-center rounded border border-border w-6 h-6 text-lg', gameRosterId && 'opacity-50')}
+                    onClick={() => gameRosterId ? setShowEndGameModal(true) : startGame()}
+                  >
+                    <FiPlay/>
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2 items-center justify-center">
                 <button
                   className="flex items-center justify-center rounded border border-border w-6 h-6 text-lg"
                   onClick={handleResetClick}
@@ -738,7 +793,7 @@ export default function RosterPageClient({
 
           {/* Ops */}
           <div className={tab === 'ops' ? 'block print:hidden' : 'hidden'}>
-            <RosterOps roster={roster} onRosterUpdate={(updated) => setRoster(updated)} />
+            <RosterOps roster={roster} onRosterUpdate={(updated) => setRoster(updated)} locked={!!gameRosterId} />
           </div>
 
           {/* Battles */}
@@ -865,6 +920,16 @@ export default function RosterPageClient({
           <Modal title="Using Your Roster" onClose={() => setShowHelpModal(false)}>
             <RosterHelpContent />
           </Modal>
+        )}
+
+        {showEndGameModal && (
+          <EndGameModal
+            roster={roster}
+            isOtherRoster={!gameInProgressHere}
+            onClose={() => setShowEndGameModal(false)}
+            onConfirm={endGame}
+            onAbandon={abandonGame}
+          />
         )}
 
         {showResetModal && (
