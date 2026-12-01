@@ -613,14 +613,18 @@ export default function RosterPageClient({
                   </button>
                 )}
               </div>
-              <div className="flex gap-2 items-center justify-center">
-                <button
-                  className="flex items-center justify-center rounded border border-border w-6 h-6 text-lg"
-                  onClick={handleResetClick}
-                >
-                  <FiRotateCcw/>
-                </button>
-              </div>
+              {/* Resetting is part of ending a game, so hide the standalone reset while one is in progress */}
+              {!gameInProgressHere && (
+                <div className="flex gap-2 items-center justify-center">
+                  <button
+                    title="Reset game"
+                    className="flex items-center justify-center rounded border border-border w-6 h-6 text-lg"
+                    onClick={handleResetClick}
+                  >
+                    <FiRotateCcw/>
+                  </button>
+                </div>
+              )}
               <div className="flex gap-2 items-center justify-center">
                 <Menu as="div" className="relative justify-center flex-shrink-0 rounded border border-border w-6 h-6 text-lg">
                   <MenuButton as="button" className="w-full h-full flex items-center justify-center">

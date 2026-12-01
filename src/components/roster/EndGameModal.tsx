@@ -11,7 +11,8 @@ type EndGameModalProps = {
   onClose: () => void
   // Reset the roster's trackers and end the game
   onConfirm: () => Promise<void>
-  // End the game without resetting anything
+  // Stop tracking a game started from another roster, without resetting anything
+  // (e.g. that roster was deleted mid-game, which would otherwise leave ops locked)
   onAbandon: () => void
 }
 
@@ -85,9 +86,6 @@ export default function EndGameModal({ roster, isOtherRoster, onClose, onConfirm
       onClose={onClose}
       footer={
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="ghost" onClick={onAbandon} disabled={saving}>
-            <h6>Abandon (No Reset)</h6>
-          </Button>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
             <h6>Keep Playing</h6>
           </Button>
