@@ -2,6 +2,8 @@
 
 import Markdown from '@/components/ui/Markdown'
 import { KillteamPlain, RosterPlain } from '@/types'
+import clsx from 'clsx'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Checkbox } from '../ui'
 
@@ -10,13 +12,30 @@ type RosterPloysProps = {
   roster?: RosterPlain | null
   isOwner: Boolean
   onRosterUpdate?: (updatedRoster: RosterPlain) => void
+  isActive?: boolean
 }
 
-export default function RosterPloys({ killteam, roster, isOwner, onRosterUpdate }: RosterPloysProps) {
+export default function RosterPloys({ killteam, roster, isOwner, onRosterUpdate, isActive = true }: RosterPloysProps) {
   const rosterPloyIds = roster?.ployIds?.split(',').filter(Boolean) ?? [];
 
-  // Strategy ('S') before Firefight ('F'); stable sort keeps seq order within each type
-  const sortedPloys = killteam?.ploys ? [...killteam.ploys].sort((a, b) => b.ployType.localeCompare(a.ployType)) : undefined
+  // Used (ticked) ploys sink to the bottom of their section, but only when the tab is opened
+  // (or the ployIds are cleared for a new turn), so a ploy doesn't jump away as soon as it's ticked.
+  const [sortUsedIds, setSortUsedIds] = useState<string[]>(rosterPloyIds)
+  useEffect(() => {
+    if (isActive) setSortUsedIds(roster?.ployIds?.split(',').filter(Boolean) ?? [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, roster?.rosterId])
+  const ployIdsCleared = !roster?.ployIds
+  useEffect(() => {
+    if (ployIdsCleared) setSortUsedIds([])
+  }, [ployIdsCleared])
+
+  // Strategy ('S') before Firefight ('F'), then unused before used; stable sort keeps seq order otherwise
+  const isSortedAsUsed = (ployId: string) => (sortUsedIds.includes(ployId) ? 1 : 0)
+  const sortedPloys = killteam?.ploys
+    ? [...killteam.ploys].sort((a, b) =>
+      b.ployType.localeCompare(a.ployType) || isSortedAsUsed(a.ployId) - isSortedAsUsed(b.ployId))
+    : undefined
 
   const togglePloy = async (ployId: string) => {
     if (!roster) return;
@@ -46,6 +65,7 @@ export default function RosterPloys({ killteam, roster, isOwner, onRosterUpdate 
 
         const prevType = idx > 0 ? sortedPloys[idx - 1].ployType : null
         const showHeading = ploy.ployType !== prevType
+        const isUsed = rosterPloyIds.includes(ploy.ployId)
 
         return (
           <div key={ploy.ployId}
@@ -56,18 +76,20 @@ export default function RosterPloys({ killteam, roster, isOwner, onRosterUpdate 
               </h4>
             )}
 
-            <h6 className="text-main">
-              {isOwner && (
-                <Checkbox
-                  className="mr-2"
-                  checked={rosterPloyIds.includes(ploy.ployId)}
-                  onChange={() => togglePloy(ploy.ployId)}
-                  aria-label={ploy.ployName}
-                />
-              )}
-              {ploy.ployType == 'S' ? 'Strategy' : 'Firefight'}: {ploy.ployName}
-            </h6>
-            <Markdown>{ploy.description}</Markdown>
+            <div className={clsx('transition-opacity', isUsed && 'opacity-50')}>
+              <h6 className="text-main">
+                {isOwner && (
+                  <Checkbox
+                    className="mr-2"
+                    checked={isUsed}
+                    onChange={() => togglePloy(ploy.ployId)}
+                    aria-label={ploy.ployName}
+                  />
+                )}
+                {ploy.ployType == 'S' ? 'Strategy' : 'Firefight'}: {ploy.ployName}
+              </h6>
+              <Markdown>{ploy.description}</Markdown>
+            </div>
             <hr className="mx-12 my-2" />
           </div>
         )

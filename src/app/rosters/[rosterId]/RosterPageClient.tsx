@@ -733,7 +733,7 @@ export default function RosterPageClient({
 
           {/* Ploys */}
           <div className={tab === 'ploys' ? 'block print:hidden' : 'hidden'}>
-            <RosterPloys roster={roster} killteam={roster.killteam} isOwner={isOwner} onRosterUpdate={(updated) => setRoster(updated)} />
+            <RosterPloys roster={roster} killteam={roster.killteam} isOwner={isOwner} isActive={tab === 'ploys'} onRosterUpdate={(updated) => setRoster(updated)} />
           </div>
 
           {/* Ops */}
