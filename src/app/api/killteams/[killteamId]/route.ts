@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { UserService } from '@/services'
 import { KillteamService } from '@/services/killteam.service'
 import { RosterService } from '@/services/roster.service'
@@ -45,6 +46,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ killte
     const v = body.killteamName.trim()
     if (!v) errors.push('KillteamName cannot be empty')
     if (v.length > 250) errors.push('KillteamName must be <= 250 chars')
+    if (containsProfanity(v)) errors.push("Kill team name contains language that isn't allowed")
     updates.killteamName = v
   }
 

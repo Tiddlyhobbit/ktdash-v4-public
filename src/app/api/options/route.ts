@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { genId } from '@/lib/utils/utils'
 import { KillteamService } from '@/services/killteam.service'
 import { OptionService } from '@/services/option.service'
@@ -14,6 +15,7 @@ function validateCreate(body: any) {
   const name = typeof body.optionName === 'string' ? body.optionName.trim() : ''
   if (!name) errors.push('optionName is required')
   if (name.length > 50) errors.push('optionName must be <= 50 chars')
+  if (containsProfanity(name)) errors.push("Option name contains language that isn't allowed")
   data.optionName = name
 
   const effects = typeof body.effects === 'string' ? body.effects : ''

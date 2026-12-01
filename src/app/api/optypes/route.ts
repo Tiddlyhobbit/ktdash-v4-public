@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { genId } from '@/lib/utils/utils'
 import { KillteamService } from '@/services/killteam.service'
 import { OpTypeService } from '@/services/opType.service'
@@ -17,6 +18,7 @@ function validateOpTypeInput(body: any) {
   const name = typeof body.opTypeName === 'string' ? body.opTypeName.trim() : ''
   if (!name) errors.push('opTypeName is required')
   if (name.length > 250) errors.push('opTypeName must be <= 250 chars')
+  if (containsProfanity(name)) errors.push("Operative type name contains language that isn't allowed")
   data.opTypeName = name
 
   // Optional with constraints / defaults

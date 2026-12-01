@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { KillteamService } from '@/services/killteam.service'
 import { OpTypeService } from '@/services/opType.service'
 import { NextResponse } from 'next/server'
@@ -11,6 +12,7 @@ function validatePatch(body: any) {
     const v = body.opTypeName.trim()
     if (!v) errors.push('opTypeName cannot be empty')
     if (v.length > 250) errors.push('opTypeName must be <= 250 chars')
+    if (containsProfanity(v)) errors.push("Operative type name contains language that isn't allowed")
     updates.opTypeName = v
   }
   if (typeof body.MOVE === 'string') {

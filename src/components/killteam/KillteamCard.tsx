@@ -9,6 +9,7 @@ import { FiEdit, FiThumbsDown, FiThumbsUp } from 'react-icons/fi'
 import { toast } from 'sonner'
 import { UserLink } from '../shared/Links'
 import Markdown from '../ui/Markdown'
+import CleanName from '../shared/CleanName'
 
 type KillteamCardProps = {
   killteam: KillteamPlain
@@ -96,7 +97,7 @@ export default function KillteamCard({ killteam }: KillteamCardProps) {
         <div className="flex-1 flex flex-col gap-1">
           <div className="flex items-center gap-x-1 min-h-[1.5rem]">
             <Link href={`/killteams/${killteam.killteamId}`} className="block overflow-hidden">
-              <h6 className="font-heading text-main truncate leading-snug whitespace-nowrap">{killteam.killteamName}</h6>
+              <h6 className="font-heading text-main truncate leading-snug whitespace-nowrap"><CleanName name={killteam.killteamName} /></h6>
             </Link>
             {canEdit && (
               <Link

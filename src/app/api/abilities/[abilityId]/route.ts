@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { AbilityService } from '@/services/ability.service'
 import { KillteamService } from '@/services/killteam.service'
 import { NextResponse } from 'next/server'
@@ -11,6 +12,7 @@ function validatePatch(body: any) {
     const v = body.abilityName.trim()
     if (!v) errors.push('abilityName cannot be empty')
     if (v.length > 250) errors.push('abilityName must be <= 250 chars')
+    if (containsProfanity(v)) errors.push("Ability name contains language that isn't allowed")
     updates.abilityName = v
   }
 

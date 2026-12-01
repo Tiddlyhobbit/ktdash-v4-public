@@ -42,8 +42,8 @@ export default function RosterCardMenu({
   const handleNativeShare = async () => {
     try {
       await navigator.share({
-        title: clean(roster.rosterName) || roster.killteam?.killteamName,
-        text: roster.description || `A ${roster.killteam?.killteamName} by ${clean(roster.user?.userName)}`,
+        title: clean(roster.rosterName) || clean(roster.killteam?.killteamName),
+        text: roster.description || `A ${clean(roster.killteam?.killteamName)} by ${clean(roster.user?.userName)}`,
         url: `/rosters/${roster.rosterId}`,
       })
     } catch (err) {

@@ -16,12 +16,12 @@ export async function generateMetadata({ params }: { params: Promise<{ killteamI
     + killteam.description
 
   return generatePageMetadata({
-    title: `${killteam.killteamName} - Edit`,
+    title: `${censorName(killteam.killteamName)} - Edit`,
     description: `${description}`,
     images: [{
       url: killteam.isHomebrew && killteam.userId ? `/api/killteams/${killteamId}/portrait` : `/img/killteams/${killteamId}.webp`,
     }],
-    keywords: ['home', 'roster builder', 'battle tracker', 'killteam', killteam.killteamId, killteam.killteamName],
+    keywords: ['home', 'roster builder', 'battle tracker', 'killteam', killteam.killteamId, censorName(killteam.killteamName)],
     pagePath: `/killteams/${killteam.killteamId}`
   })
 }

@@ -5,6 +5,8 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { useCleanName } from '@/hooks/useCleanName'
+import { censorName } from '@/lib/utils/profanity'
 import { Button, Checkbox, Input, Label, Modal } from '../ui'
 
 export default function AddRosterForm({ initialKillteam }: { initialKillteam?: KillteamPlain }) {
@@ -15,6 +17,7 @@ export default function AddRosterForm({ initialKillteam }: { initialKillteam?: K
   const [loading, setLoading] = useState(!initialKillteam)
   const [killteams, setKillteams] = useState<any[]>([])
   const [rosterName, setRosterName] = useState('')
+  const clean = useCleanName()
   const [selectedKillteam, setSelectedKillteam] = useState<KillteamPlain | null>(initialKillteam ?? null)
   const [useDefaultRoster, setUseDefaultRoster] = useState<boolean>(true)
   const [homebrewOnly, setHomebrewOnly] = useState<boolean>(initialKillteam?.isHomebrew ?? false)
@@ -74,7 +77,8 @@ export default function AddRosterForm({ initialKillteam }: { initialKillteam?: K
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                          rosterName: rosterName.trim() == '' ?selectedKillteam?.killteamName : rosterName,
+                          // Default to the kill team name, masked so a filtered homebrew name doesn't block creation
+                          rosterName: rosterName.trim() == '' ? censorName(selectedKillteam?.killteamName) : rosterName,
                           killteamId: selectedKillteam.killteamId,
                         }),
                       })
@@ -97,7 +101,8 @@ export default function AddRosterForm({ initialKillteam }: { initialKillteam?: K
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                          rosterName: rosterName.trim() == '' ?selectedKillteam?.killteamName : rosterName,
+                          // Default to the kill team name, masked so a filtered homebrew name doesn't block creation
+                          rosterName: rosterName.trim() == '' ? censorName(selectedKillteam?.killteamName) : rosterName,
                           killteamId: selectedKillteam?.killteamId,
                         }),
                       })
@@ -134,7 +139,7 @@ export default function AddRosterForm({ initialKillteam }: { initialKillteam?: K
                 <Label>Killteam</Label>
               </div>
               {initialKillteam ? (
-                <p className="text-sm px-1">{initialKillteam.killteamName}</p>
+                <p className="text-sm px-1">{clean(initialKillteam.killteamName)}</p>
               ) : (
                 <div className="flex items-center gap-2">
                   <select
@@ -153,7 +158,7 @@ export default function AddRosterForm({ initialKillteam }: { initialKillteam?: K
                       })
                       .map((killteam) => (
                         <option key={killteam.killteamId} value={killteam.killteamId}>
-                          {killteam.killteamName} {((killteam as any).isHomebrew ?? killteam.factionId === 'HBR') ? ' (Homebrew)' : ''}
+                          {clean(killteam.killteamName)} {((killteam as any).isHomebrew ?? killteam.factionId === 'HBR') ? ' (Homebrew)' : ''}
                         </option>
                       ))}
                   </select>
@@ -179,7 +184,7 @@ export default function AddRosterForm({ initialKillteam }: { initialKillteam?: K
                 <Input
                   type="text"
                   value={rosterName ?? ''}
-                  placeholder={selectedKillteam?.killteamName || 'Select a Killteam'}
+                  placeholder={clean(selectedKillteam?.killteamName) || 'Select a Killteam'}
                   className="w-full"
                   onChange={(e) => setRosterName(e.target.value)}
                 />

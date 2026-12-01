@@ -13,6 +13,7 @@ import clsx from 'clsx'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { censorName } from '@/lib/utils/profanity'
 
 // The roster search bar only appears once the list is long enough to need it
 const ROSTER_SEARCH_MIN_COUNT = 8
@@ -94,7 +95,8 @@ export default function UserPageClient({ user, isOwner, battles }: UserPageClien
     if (homebrewLimitReached) return
 
     try {
-      const defaultName = `${user.userName}'s Homebrew Team`
+      // Masked so a username caught by the profanity filter doesn't block creation
+      const defaultName = `${censorName(user.userName)}'s Homebrew Team`
       const res = await fetch('/api/killteams', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

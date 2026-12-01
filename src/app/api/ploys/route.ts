@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { genId } from '@/lib/utils/utils'
 import { KillteamService } from '@/services/killteam.service'
 import { PloyService } from '@/services/ploy.service'
@@ -14,6 +15,7 @@ function validateCreate(body: any) {
   const name = typeof body.ployName === 'string' ? body.ployName.trim() : ''
   if (!name) errors.push('ployName is required')
   if (name.length > 250) errors.push('ployName must be <= 250 chars')
+  if (containsProfanity(name)) errors.push("Ploy name contains language that isn't allowed")
   data.ployName = name
 
   const type = typeof body.ployType === 'string' ? body.ployType.trim().toUpperCase() : 'S'

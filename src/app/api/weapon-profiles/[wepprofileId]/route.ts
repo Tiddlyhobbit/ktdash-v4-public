@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { WeaponProfileService } from '@/services/weaponProfile.service'
 import { NextResponse } from 'next/server'
 
@@ -9,6 +10,7 @@ function validatePatch(body: any) {
   if (typeof body.profileName === 'string') {
     const v = body.profileName.trim()
     if (v.length > 250) errors.push('profileName must be <= 250 chars')
+    if (containsProfanity(v)) errors.push("Profile name contains language that isn't allowed")
     updates.profileName = v
   }
   if (typeof body.ATK === 'string') {

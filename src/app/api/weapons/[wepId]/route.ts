@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { KillteamService } from '@/services/killteam.service'
 import { OpTypeService } from '@/services/opType.service'
 import { WeaponService } from '@/services/weapon.service'
@@ -12,6 +13,7 @@ function validatePatch(body: any) {
     const v = body.wepName.trim()
     if (!v) errors.push('wepName cannot be empty')
     if (v.length > 250) errors.push('wepName must be <= 250 chars')
+    if (containsProfanity(v)) errors.push("Weapon name contains language that isn't allowed")
     updates.wepName = v
   }
   if (typeof body.wepType === 'string') {

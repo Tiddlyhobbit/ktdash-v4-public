@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { generatePageMetadata } from '@/lib/utils/generateMetadata'
 import { BattleService, KillteamService } from '@/services'
 import { getServerSession } from 'next-auth'
+import { censorName } from '@/lib/utils/profanity'
 
 type TabOption = 'standard' | 'homebrew' | 'stats'
 
@@ -31,7 +32,7 @@ export async function generateMetadata(
       url: kt.isHomebrew && kt.userId
         ? `/api/killteams/${kt.killteamId}/portrait`
         : `/img/killteams/${kt.killteamId}.webp`,
-      alt: `${kt.killteamName}`,
+      alt: `${censorName(kt.killteamName)}`,
     }))
 
   const title = tab === 'standard' ? 'Killteams' :

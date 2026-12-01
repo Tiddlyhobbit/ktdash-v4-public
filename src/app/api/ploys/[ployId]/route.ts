@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { KillteamService } from '@/services/killteam.service'
 import { PloyService } from '@/services/ploy.service'
 import { NextResponse } from 'next/server'
@@ -23,6 +24,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ ployId
     const v = body.ployName.trim()
     if (!v) errors.push('ployName cannot be empty')
     if (v.length > 250) errors.push('ployName must be <= 250 chars')
+    if (containsProfanity(v)) errors.push("Ploy name contains language that isn't allowed")
     updates.ployName = v
   }
 

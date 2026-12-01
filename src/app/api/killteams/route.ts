@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { KillteamScope } from '@/repositories/killteam.repository'
 import { UserService } from '@/services'
 import { KillteamService } from '@/services/killteam.service'
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
 
   if (!name) errors.push('killteamName is required')
   if (name.length > 250) errors.push('killteamName must be <= 250 chars')
+  if (containsProfanity(name)) errors.push("Kill team name contains language that isn't allowed")
   if (archetypes && archetypes.length > 250) errors.push('archetypes must be <= 250 chars')
 
   if (errors.length) {

@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { genId } from '@/lib/utils/utils'
 import { KillteamService } from '@/services/killteam.service'
 import { EquipmentService } from '@/services/equipment.service'
@@ -14,6 +15,7 @@ function validateCreate(body: any) {
   const name = typeof body.eqName === 'string' ? body.eqName.trim() : ''
   if (!name) errors.push('eqName is required')
   if (name.length > 250) errors.push('eqName must be <= 250 chars')
+  if (containsProfanity(name)) errors.push("Equipment name contains language that isn't allowed")
   data.eqName = name
 
   data.description = typeof body.description === 'string' ? body.description : ''

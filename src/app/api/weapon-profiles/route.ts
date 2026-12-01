@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { genId } from '@/lib/utils/utils'
 import { WeaponProfileService } from '@/services/weaponProfile.service'
 import { NextResponse } from 'next/server'
@@ -12,6 +13,7 @@ function validateCreate(body: any) {
 
   const profileName = typeof body.profileName === 'string' ? body.profileName.trim() : 'Default'
   if (profileName.length > 250) errors.push('profileName must be <= 250 chars')
+  if (containsProfanity(profileName)) errors.push("Profile name contains language that isn't allowed")
   data.profileName = profileName
 
   const ATK = typeof body.ATK === 'string' ? body.ATK.trim() : '4'

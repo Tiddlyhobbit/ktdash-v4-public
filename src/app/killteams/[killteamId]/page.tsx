@@ -13,6 +13,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { cache } from 'react'
 import KillteamPageClient from './KillteamPageClient'
 import { censorName } from '@/lib/utils/profanity'
+import CleanName from '@/components/shared/CleanName'
 
 // generateMetadata and the page share one load per request
 const getKillteam = cache(async (killteamId: string) => {
@@ -31,12 +32,12 @@ export async function generateMetadata({ params }: { params: Promise<{ killteamI
     + killteam.description
 
   return generatePageMetadata({
-    title: `${killteam.killteamName}`,
+    title: `${censorName(killteam.killteamName)}`,
     description: `${description}`,
     images: [{
       url: killteam.isHomebrew && killteam.userId ? `/api/killteams/${killteamId}/portrait` : `/img/killteams/${killteamId}.webp`,
     }],
-    keywords: ['home', 'roster builder', 'battle tracker', 'killteam', killteam.killteamId, killteam.killteamName, killteam.isHomebrew ? 'homebrew' : ''],
+    keywords: ['home', 'roster builder', 'battle tracker', 'killteam', killteam.killteamId, censorName(killteam.killteamName), killteam.isHomebrew ? 'homebrew' : ''],
     pagePath: `/killteams/${killteam.killteamId}`
   })
 }
@@ -74,7 +75,7 @@ export default async function KillteamPage({ params, searchParams }:
         <div className="relative z-10 flex flex-col items-center justify-end text-center h-full pt-28 md:pt-20 pb-6 px-4 print:pt-1 print:pb-1">
           <div className="cursor-pointer flex items-center gap-2 mb-12">
             <PageTitle>
-              {killteam.killteamName}
+              <CleanName name={killteam.killteamName} />
             </PageTitle>
           </div>
 

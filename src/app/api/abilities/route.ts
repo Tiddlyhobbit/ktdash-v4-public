@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { genId } from '@/lib/utils/utils'
 import { KillteamService } from '@/services/killteam.service'
 import { AbilityService } from '@/services/ability.service'
@@ -14,6 +15,7 @@ function validateCreate(body: any) {
   const name = typeof body.abilityName === 'string' ? body.abilityName.trim() : ''
   if (!name) errors.push('abilityName is required')
   if (name.length > 250) errors.push('abilityName must be <= 250 chars')
+  if (containsProfanity(name)) errors.push("Ability name contains language that isn't allowed")
   data.abilityName = name
 
   const desc = typeof body.description === 'string' ? body.description : ''

@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { EquipmentService } from '@/services/equipment.service'
 import { KillteamService } from '@/services/killteam.service'
 import { NextResponse } from 'next/server'
@@ -24,6 +25,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ eqId: 
     const v = body.eqName.trim()
     if (!v) errors.push('eqName cannot be empty')
     if (v.length > 250) errors.push('eqName must be <= 250 chars')
+    if (containsProfanity(v)) errors.push("Equipment name contains language that isn't allowed")
     updates.eqName = v
   }
 

@@ -23,7 +23,7 @@ export function KillteamLink({killteam, newTab}: {killteam: {killteamId : string
   return (
     <Link href={`/killteams/${killteam.killteamId}`} className={badgeClass} target={newTab ? '_blank' : ''}>
       {isHomebrew ? <GrTest /> : <FiList />}
-      {killteam.killteamName}
+      <CleanName name={killteam.killteamName} />
     </Link>
   )
 }

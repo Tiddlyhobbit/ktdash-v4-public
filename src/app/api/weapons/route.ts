@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { genId } from '@/lib/utils/utils'
 import { KillteamService } from '@/services/killteam.service'
 import { OpTypeService } from '@/services/opType.service'
@@ -15,6 +16,7 @@ function validateCreate(body: any) {
   const wepName = typeof body.wepName === 'string' ? body.wepName.trim() : ''
   if (!wepName) errors.push('wepName is required')
   if (wepName.length > 250) errors.push('wepName must be <= 250 chars')
+  if (containsProfanity(wepName)) errors.push("Weapon name contains language that isn't allowed")
   data.wepName = wepName
 
   const wepType = typeof body.wepType === 'string' ? body.wepType.trim().toUpperCase() : 'M'

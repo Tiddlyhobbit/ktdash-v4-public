@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { containsProfanity } from '@/lib/utils/profanity'
 import { KillteamService } from '@/services/killteam.service'
 import { OptionService } from '@/services/option.service'
 import { NextResponse } from 'next/server'
@@ -11,6 +12,7 @@ function validatePatch(body: any) {
     const v = body.optionName.trim()
     if (!v) errors.push('optionName cannot be empty')
     if (v.length > 50) errors.push('optionName must be <= 50 chars')
+    if (containsProfanity(v)) errors.push("Option name contains language that isn't allowed")
     updates.optionName = v
   }
 

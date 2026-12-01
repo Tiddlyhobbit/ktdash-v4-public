@@ -44,12 +44,12 @@ export async function generateMetadata({ params, searchParams }:
 
   return generatePageMetadata({
     title: `${censorName(roster.rosterName)} by ${censorName(roster.user?.userName)}${isGallery ? ' - Gallery' : ''}`,
-    description: roster.description || `${roster.killteam?.killteamName} Roster for KillTeam`,
+    description: roster.description || `${censorName(roster.killteam?.killteamName)} Roster for KillTeam`,
     images: 
       images.length > 0
       ? images.map((img) => ({url: img}))
       : [{ url: fallbackKillteamImg }],
-    keywords: [censorName(roster.rosterName), roster.killteam?.killteamName ?? '', isGallery ? 'photo gallery' : '', 'roster', 'roster builder', 'battle tracker'],
+    keywords: [censorName(roster.rosterName), censorName(roster.killteam?.killteamName) ?? '', isGallery ? 'photo gallery' : '', 'roster', 'roster builder', 'battle tracker'],
     pagePath: `/rosters/${roster.rosterId}${isGallery ? '/gallery' : ''}`
   })
 }
