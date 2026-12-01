@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import WeaponTable from '../shared/WeaponTable'
 import { Button, Checkbox, Label } from '../ui'
 import Modal from '../ui/Modal'
+import { useCleanName } from '@/hooks/useCleanName'
 
 interface OpEditorModalProps {
   isOpen: boolean
@@ -37,6 +38,7 @@ export default function OpEditorModal({
   onClose,
   onSave,
 }: OpEditorModalProps) {
+  const clean = useCleanName()
   const isEditMode = !!op
 
   const [activeTab, setActiveTab] = useState<'details' | 'portrait'>('details')
@@ -202,7 +204,7 @@ export default function OpEditorModal({
   return (
     <>
       <Modal
-        title={`${isEditMode ? op.opName : 'Add Operative'}`}
+        title={`${isEditMode ? clean(op.opName) : 'Add Operative'}`}
         onClose={onClose}
         footer={
           <div className="flex items-center justify-between gap-2 text-muted">

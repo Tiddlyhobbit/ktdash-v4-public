@@ -6,6 +6,7 @@ import OpponentPicker from '@/components/shared/OpponentPicker'
 import { clearOpponentRosterId, getOpponentRosterId, setOpponentRosterId } from '@/lib/opponentRoster'
 import { WeaponRule } from '@/lib/utils/weaponRules'
 import { RosterPlain } from '@/types'
+import CleanName from '@/components/shared/CleanName'
 import { useEffect, useRef, useState } from 'react'
 import { FiEdit2 } from 'react-icons/fi'
 
@@ -121,7 +122,7 @@ export default function OpponentTab({ myRosterId, myUserId, allWeaponRules, isAc
             className="flex items-center gap-2 text-left group"
             title="Change opponent"
           >
-            <h5 className="font-title text-heading group-hover:text-main transition-colors truncate max-w-[12rem]">{opponentRoster.rosterName}</h5>
+            <h5 className="font-title text-heading group-hover:text-main transition-colors truncate max-w-[12rem]"><CleanName name={opponentRoster.rosterName} /></h5>
             <FiEdit2 className="flex-shrink-0 text-muted-foreground group-hover:text-main transition-colors" size={14} />
           </button>
           <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap mt-0.5">

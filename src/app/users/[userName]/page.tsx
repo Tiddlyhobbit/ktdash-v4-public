@@ -7,6 +7,8 @@ import { BattleService, UserService } from '@/services'
 import { getAuthSession } from '@/src/lib/auth'
 import { notFound } from 'next/navigation'
 import UserPageClient from './UserPageClient'
+import CleanName from '@/components/shared/CleanName'
+import { censorName } from '@/lib/utils/profanity'
 export const revalidate = 60
 
 export async function generateMetadata({ params }: { params: Promise<{ userName: string }> }) {
@@ -37,9 +39,9 @@ export async function generateMetadata({ params }: { params: Promise<{ userName:
   }
 
   return generatePageMetadata({
-    title: `${user.userName}'s KillTeam Rosters`,
-    description: `View and import ${user.userName}'s KillTeam rosters on ${GAME.NAME}.`,
-    keywords: [user.userName, 'user', 'roster'],
+    title: `${censorName(user.userName)}'s KillTeam Rosters`,
+    description: `View and import ${censorName(user.userName)}'s KillTeam rosters on ${GAME.NAME}.`,
+    keywords: [censorName(user.userName), 'user', 'roster'],
     images: imageUrls?.map((img) => {
       return { url: img}
     }),
@@ -70,7 +72,7 @@ export default async function UserPage({ params, searchParams }: { params: Promi
     <div className="px-1 py-8 max-w-7xl mx-auto">
       <div className="text-center mb-8 relative">
         <PageTitle>
-          {user.userName}
+          <CleanName name={user.userName} />
         </PageTitle>
         {isOwner && (
           <div className="absolute top-0 right-0 flex items-center gap-3">

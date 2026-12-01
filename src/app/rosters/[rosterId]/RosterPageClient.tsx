@@ -16,6 +16,7 @@ import Markdown from '@/components/ui/Markdown'
 import CountBadge from '@/components/ui/CountBadge'
 import PageTitle from '@/components/ui/PageTitle'
 import { GAME } from '@/lib/config/game_config'
+import { useCleanName } from '@/hooks/useCleanName'
 import { getSetting } from '@/lib/settings'
 import { getOpPortraitUrl, getRosterPortraitUrl, toEpochMs } from '@/lib/utils/imageUrls'
 import { TacOps, TacOps2024 } from '@/lib/utils/operations'
@@ -52,6 +53,7 @@ export default function RosterPageClient({
 }) {
   const [pendingBattleCount, setPendingBattleCount] = useState(initialPendingBattleCount)
   const router = useRouter()
+  const clean = useCleanName()
   const { data: session, status } = useSession()
 
   // Get ?tab= value from the URL
@@ -380,9 +382,9 @@ export default function RosterPageClient({
 
   const carouselItems: CarouselItem[] = []
   if (roster.hasCustomPortrait) {
-    carouselItems.push({title: roster.rosterName, imageUrl: `${getRosterPortraitUrl(roster.rosterId)}?v=${toEpochMs(roster.portraitUpdatedAt)}` })
+    carouselItems.push({title: clean(roster.rosterName), imageUrl: `${getRosterPortraitUrl(roster.rosterId)}?v=${toEpochMs(roster.portraitUpdatedAt)}` })
   }
-  roster.ops?.filter(op => op.hasCustomPortrait).map(op => op.hasCustomPortrait && carouselItems.push({title: op.opName || op.opTypeName || '', imageUrl: `${getOpPortraitUrl(op.opId)}?v=${toEpochMs(op.portraitUpdatedAt)}`}))
+  roster.ops?.filter(op => op.hasCustomPortrait).map(op => op.hasCustomPortrait && carouselItems.push({title: clean(op.opName) || op.opTypeName || '', imageUrl: `${getOpPortraitUrl(op.opId)}?v=${toEpochMs(op.portraitUpdatedAt)}`}))
 
   const handlePortraitClick = (clickedUrl: string) => {
     const index = carouselItems.findIndex(item => item.imageUrl === clickedUrl)
@@ -417,7 +419,7 @@ export default function RosterPageClient({
         <div className="relative z-10 flex flex-col items-center justify-end text-center h-full pt-28 md:pt-20 pb-6 px-4 print:pt-1 print:pb-1">
           <div className="cursor-pointer flex items-center gap-2">
             <PageTitle onClick={isOwner ? handleEditRosterClick : undefined}>
-              {roster.rosterName} {isOwner && (<sup><FaPencil className="inline text-xs" /></sup>)}
+              {clean(roster.rosterName)} {isOwner && (<sup><FaPencil className="inline text-xs" /></sup>)}
             </PageTitle>
           </div>
 
@@ -491,7 +493,7 @@ export default function RosterPageClient({
       
       {/* Full-width roster header - Print */}
       <div className="section relative printonly" style={{ zoom: '150%' }}>
-        <h1 className="text-center mb-4">{roster.rosterName}</h1>
+        <h1 className="text-center mb-4">{clean(roster.rosterName)}</h1>
         <div className="columns-2 mb-8">
           <div>
             {roster.killteam && (
@@ -899,7 +901,7 @@ export default function RosterPageClient({
 
         {showEditRosterModal && (
           <Modal
-            title={roster.rosterName}
+            title={clean(roster.rosterName)}
             onClose={() => setShowEditRosterModal(false)}
             footer={
               <div className="flex justify-end gap-2">
@@ -955,7 +957,7 @@ export default function RosterPageClient({
                     if (!res.ok) throw new Error('Failed to update deployment')
                   } catch (err) {
                     console.error(err)
-                    toast.error(`Could not update ${op.opName}`)
+                    toast.error(`Could not update ${clean(op.opName)}`)
                     // rollback
                     setOps(prev => prev.map(o => o.opId === op.opId ? { ...o, isDeployed: !next } : o))
                   }
@@ -989,7 +991,7 @@ export default function RosterPageClient({
                       />
                       <div>
                         <h6 className="font-bold">
-                          {(op.seq)}. {op.opName || op.opType?.opTypeName}
+                          {(op.seq)}. {clean(op.opName) || op.opType?.opTypeName}
                         </h6>
                         <p className="text-muted-foreground text-sm">{op.opType?.opTypeName}</p>
                       </div>

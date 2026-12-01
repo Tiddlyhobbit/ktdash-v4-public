@@ -5,6 +5,7 @@ import { KillteamPlain, RosterPlain, SpotlightRosterPlain } from '@/types'
 import Link from 'next/link'
 import { useState } from 'react'
 import { KillteamLink, UserLink } from '../shared/Links'
+import { useCleanName } from '@/hooks/useCleanName'
 
 type RosterSpotlightCardProps = {
   roster: SpotlightRosterPlain & Pick<RosterPlain, 'ops'> & {
@@ -19,6 +20,7 @@ export default function RosterSpotlightCard({
   showUserLink = true,
   showKillteamLink = true
 }: RosterSpotlightCardProps) {
+  const clean = useCleanName()
   const heroUrl = roster.hasCustomPortrait
     ? `${getRosterPortraitUrl(roster.rosterId)}?v=${toEpochMs(roster.portraitUpdatedAt)}`
     : (roster.killteam?.isHomebrew && roster.killteam?.userId
@@ -46,7 +48,7 @@ export default function RosterSpotlightCard({
             src={displayUrl}
             loading="lazy"
             decoding="async"
-            alt={`${roster.rosterName} roster portrait`}
+            alt={`${clean(roster.rosterName)} roster portrait`}
             className="w-full h-full object-cover brightness-[0.85] group-hover:brightness-95 group-hover:scale-[1.02] transition-all duration-400"
           />
           <div
@@ -58,7 +60,7 @@ export default function RosterSpotlightCard({
         <div className="absolute bottom-0 left-0 right-0 px-4 pb-3 pt-2 z-10">
           <Link href={`/rosters/${roster.rosterId}`}>
             <h3 className="font-title text-white text-2xl uppercase tracking-wide leading-none mb-2 hover:text-main transition-colors" style={{ textShadow: '0 2px 8px rgba(0,0,0,0.8)' }}>
-              {roster.rosterName}
+              {clean(roster.rosterName)}
             </h3>
           </Link>
           <div className="flex items-center gap-2 flex-wrap">
@@ -79,7 +81,7 @@ export default function RosterSpotlightCard({
           {/* Roster portrait thumbnail — resets hero to roster view */}
           <button
             type="button"
-            title={roster.rosterName}
+            title={clean(roster.rosterName)}
             onClick={() => setActiveOpId(null)}
             className={`w-10 h-10 rounded overflow-hidden flex-shrink-0 border transition-all duration-200 relative hover:scale-110 hover:z-10 mr-1 ${
               activeOpId === null
@@ -87,13 +89,13 @@ export default function RosterSpotlightCard({
                 : 'border-border brightness-[0.8] hover:brightness-100 hover:border-main'
             }`}
           >
-            <img src={heroUrl} alt={roster.rosterName} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+            <img src={heroUrl} alt={clean(roster.rosterName)} className="w-full h-full object-cover" loading="lazy" decoding="async" />
           </button>
           {roster.ops.filter((op) => op.hasCustomPortrait).map(op => (
             <button
               key={op.opId}
               type="button"
-              title={op.opName}
+              title={clean(op.opName)}
               onClick={() => handleOpClick(op.opId)}
               className={`w-10 h-10 rounded overflow-hidden flex-shrink-0 border transition-all duration-200 relative hover:scale-110 hover:z-10 ${
                 activeOpId === op.opId
@@ -103,7 +105,7 @@ export default function RosterSpotlightCard({
             >
               <img
                 src={`${getOpPortraitUrl(op.opId)}?v=${toEpochMs(op.portraitUpdatedAt)}`}
-                alt={op.opName}
+                alt={clean(op.opName)}
                 loading="lazy"
                 decoding="async"
                 className="w-full h-full object-cover"

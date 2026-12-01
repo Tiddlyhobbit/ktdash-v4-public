@@ -10,6 +10,7 @@ export interface UserSettings {
   critOps: string
   tacOps: string
   fontFamily: FontFamilySetting
+  filterProfanity: boolean
 }
 
 export type FontFamilySetting = 'oswald' | 'rajdhani' | 'arial narrow'
@@ -19,7 +20,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showOpTypeFirst: false,
   critOps: '2025',
   tacOps: '2025',
-  fontFamily: 'oswald'
+  fontFamily: 'oswald',
+  filterProfanity: true
 }
 
 function isBrowser(): boolean {

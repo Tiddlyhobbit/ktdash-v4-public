@@ -12,6 +12,7 @@ import { notFound } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import { cache } from 'react'
 import KillteamPageClient from './KillteamPageClient'
+import { censorName } from '@/lib/utils/profanity'
 
 // generateMetadata and the page share one load per request
 const getKillteam = cache(async (killteamId: string) => {
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ killteamI
   if (!killteam) return {}
 
   const description =
-    (killteam.isHomebrew ? `Homebrew by ${killteam.user?.userName ?? 'Unknown'} - ` : '')
+    (killteam.isHomebrew ? `Homebrew by ${censorName(killteam.user?.userName) ?? 'Unknown'} - ` : '')
     + killteam.description
 
   return generatePageMetadata({

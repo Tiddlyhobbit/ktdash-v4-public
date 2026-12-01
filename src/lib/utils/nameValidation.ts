@@ -1,21 +1,9 @@
-import { englishDataset, englishRecommendedTransformers, RegExpMatcher } from 'obscenity'
+import { containsProfanity } from './profanity'
 
 /*
   Shared validation for user-chosen names that other people can see
   (usernames, roster names, operative names).
-
-  Profanity matching uses the `obscenity` package, which also catches common
-  disguises such as leetspeak ("sh1t") while avoiding false positives on
-  innocent words (e.g. "Scunthorpe", "Assassin", "Cockatrice").
 */
-const profanityMatcher = new RegExpMatcher({
-  ...englishDataset.build(),
-  ...englishRecommendedTransformers,
-})
-
-export function containsProfanity(text: string): boolean {
-  return profanityMatcher.hasMatch(text)
-}
 
 export const NAME_LIMITS = {
   userName: { min: 4, max: 32 },

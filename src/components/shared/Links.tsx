@@ -1,8 +1,10 @@
 'use client'
 
+import { useCleanName } from '@/hooks/useCleanName'
 import Link from 'next/link'
 import { FiBook, FiList, FiTrash2, FiUser, FiUsers } from 'react-icons/fi'
 import { GrTest } from 'react-icons/gr'
+import CleanName from './CleanName'
 
 export const badgeClass = 'cursor-pointer inline-flex text-foreground items-center gap-1 px-1 py-0.5 font-medium rounded border border-main bg-background hover:bg-card'
 
@@ -35,7 +37,7 @@ export function UserLink({ userName, newTab, onClick, disabled }: {userName: str
     return (
       <button type="button" className={`${badgeClass} disabled:opacity-50`} onClick={onClick} disabled={disabled}>
         <FiUser />
-        {userName}
+        <CleanName name={userName} />
       </button>
     )
   }
@@ -43,7 +45,7 @@ export function UserLink({ userName, newTab, onClick, disabled }: {userName: str
   return (
     <Link href={`/users/${userName}`} className={badgeClass} target={newTab ? '_blank' : ''}>
       <FiUser />
-      {userName}
+      <CleanName name={userName} />
     </Link>
   )
 }
@@ -56,13 +58,14 @@ export function UserLink({ userName, newTab, onClick, disabled }: {userName: str
   never shows.
 */
 export function DeletedRosterBadge({ rosterName }: { rosterName: string }) {
+  const clean = useCleanName()
   return (
     <span
       className="inline-flex items-center gap-1 px-1 py-0.5 font-medium rounded border border-dashed border-border bg-background text-muted cursor-default"
-      title={`${rosterName} - this roster has since been deleted`}
+      title={`${clean(rosterName)} - this roster has since been deleted`}
     >
       <FiTrash2 />
-      {rosterName}
+      <CleanName name={rosterName} />
     </span>
   )
 }
@@ -73,7 +76,7 @@ export function RosterLink({ rosterId, rosterName, toGallery, newTab, onClick, d
     return (
       <button type="button" className={`${badgeClass} disabled:opacity-50`} onClick={onClick} disabled={disabled}>
         <FiUsers />
-        {rosterName}
+        <CleanName name={rosterName} />
       </button>
     )
   }
@@ -85,7 +88,7 @@ export function RosterLink({ rosterId, rosterName, toGallery, newTab, onClick, d
   return (
     <Link href={link} className={badgeClass} target={newTab ? '_blank' : ''}>
       <FiUsers />
-      {rosterName}
+      <CleanName name={rosterName} />
     </Link>
   )
 }

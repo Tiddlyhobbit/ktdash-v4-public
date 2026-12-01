@@ -1,5 +1,6 @@
 'use client'
 
+import { useCleanName } from '@/hooks/useCleanName'
 import { useLocalSettings } from '@/hooks/useLocalSettings'
 import { getOpPortraitUrl, toEpochMs } from '@/lib/utils/imageUrls'
 import { showInfoModal } from '@/lib/utils/showInfoModal'
@@ -51,6 +52,8 @@ export default function OpCard({
   killteam,
 }: OpCardProps) {
   const { settings } = useLocalSettings()
+  const clean = useCleanName()
+  const opName = clean(op.isOpType ? '' : op.opName)
 
   const showPortrait = !op.isOpType && op.hasCustomPortrait && settings.showPortraits
 
@@ -58,11 +61,11 @@ export default function OpCard({
     ? getShortOpTypeName(op as OpTypePlain)
     : settings.showOpTypeFirst
       ? getShortOpTypeName(op.opType)
-      : (op.opName || getShortOpTypeName(op.opType))
+      : (opName || getShortOpTypeName(op.opType))
 
   const secondaryName = !op.isOpType
     ? settings.showOpTypeFirst
-      ? (op.opName || '')
+      ? (opName || '')
       : getShortOpTypeName(op.opType)
     : ''
 
@@ -416,7 +419,7 @@ export default function OpCard({
         const values = Array.from({ length: maxWounds + 1 }, (_, i) => i)
         
         return (
-          <Modal title={op.opName || getShortOpTypeName(op.opType) || ''} onClose={() => setShowWOUNDSModal(false)}>
+          <Modal title={opName || getShortOpTypeName(op.opType) || ''} onClose={() => setShowWOUNDSModal(false)}>
             <div className="grid grid-cols-6 gap-2">
               {/* We have to force WOUNDS as a number here */}
               {values.map(i => (
@@ -454,7 +457,7 @@ export default function OpCard({
       {/* Order/Activation Modal */}
       {!op.isOpType && showOrderModal && (() => {
         return (
-          <Modal title={op.opName || getShortOpTypeName(op.opType) || ''} onClose={() => setShowOrderModal(false)}>
+          <Modal title={opName || getShortOpTypeName(op.opType) || ''} onClose={() => setShowOrderModal(false)}>
             <div className="grid grid-cols-4 gap-2">
               <button
                 key="concealedready"
@@ -573,7 +576,7 @@ export default function OpCard({
       {/* Op Deletion Modal*/}
       {!op.isOpType && showDeleteConfirm && 
         <Modal
-          title={`Delete ${op.opName == '' ? op.opName : op.opName}`}
+          title={`Delete ${opName}`}
           onClose={() => setShowDeleteConfirm(false)}
           footer={
             <div className="flex justify-end gap-2">
@@ -610,7 +613,7 @@ export default function OpCard({
           }
         >
           <p className="text-sm text-foreground">
-            Are you sure you want to delete <strong>{op.opName == '' ? op.opName : op.opName}</strong>?<br/>
+            Are you sure you want to delete <strong>{opName}</strong>?<br/>
             This cannot be undone.
           </p>
 

@@ -12,6 +12,7 @@ import clsx from 'clsx'
 import { useCallback, useEffect, useState } from 'react'
 import { FiEdit2, FiRefreshCw } from 'react-icons/fi'
 import { toast } from 'sonner'
+import CleanName from '@/components/shared/CleanName'
 
 type Outcome = 'W' | 'L' | 'D'
 
@@ -45,7 +46,7 @@ const outcomeClasses: Record<Outcome, string> = {
 */
 function OpponentLabel({ opponent }: { opponent: BattleRosterInfo }) {
   if (!opponent.rosterId) {
-    return <span className="line-through text-muted">{opponent.rosterName}</span>
+    return <span className="line-through text-muted"><CleanName name={opponent.rosterName} /></span>
   }
 
   return <RosterLink rosterId={opponent.rosterId} rosterName={opponent.rosterName} />
@@ -419,7 +420,7 @@ function RecordBattleModal({
           <div className="flex items-center justify-between gap-2">
             <Label>Opponent</Label>
             <div className="flex flex-wrap items-center gap-2 text-sm px-1">
-              {opponent.rosterName} { ' ' }
+              <CleanName name={opponent.rosterName} /> { ' ' }
               by
               <UserLink userName={opponent.userName} newTab />
               <button

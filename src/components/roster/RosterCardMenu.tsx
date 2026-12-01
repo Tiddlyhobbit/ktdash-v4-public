@@ -9,6 +9,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { FiChevronDown, FiChevronsDown, FiChevronsUp, FiChevronUp, FiCopy, FiEdit, FiHelpCircle, FiPrinter, FiShare2, FiTrash } from 'react-icons/fi'
 import { toast } from 'sonner'
 import Button from '../ui/Button'
+import { useCleanName } from '@/hooks/useCleanName'
 
 export default function RosterCardMenu({
   roster,
@@ -33,6 +34,7 @@ export default function RosterCardMenu({
   onPrint?: () => void
   onHelp?: () => void
 }) {
+  const clean = useCleanName()
 
   const router = useRouter()
   const showMoveCol = !!(onMoveUp || onMoveFirst || onMoveDown || onMoveLast)
@@ -40,8 +42,8 @@ export default function RosterCardMenu({
   const handleNativeShare = async () => {
     try {
       await navigator.share({
-        title: roster.rosterName || roster.killteam?.killteamName,
-        text: roster.description || `A ${roster.killteam?.killteamName} by ${roster.user?.userName}`,
+        title: clean(roster.rosterName) || roster.killteam?.killteamName,
+        text: roster.description || `A ${roster.killteam?.killteamName} by ${clean(roster.user?.userName)}`,
         url: `/rosters/${roster.rosterId}`,
       })
     } catch (err) {
@@ -144,7 +146,7 @@ export default function RosterCardMenu({
                 onClick={() => {
                   typeof navigator !== 'undefined' && typeof navigator.share === 'function' && handleNativeShare()
                   showInfoModal({
-                    title: `Share - ${roster.rosterName}`,
+                    title: `Share - ${clean(roster.rosterName)}`,
                     body:
                     <div className="flex flex-col items-start gap-2">
                       {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (

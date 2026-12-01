@@ -10,6 +10,7 @@ import { FiDownload, FiEye, FiMoreVertical, FiStar } from 'react-icons/fi'
 import { KillteamLink, UserLink } from '../shared/Links'
 import { Button, Modal } from '../ui'
 import RosterCardMenu from './RosterCardMenu'
+import { useCleanName } from '@/hooks/useCleanName'
 
 type RosterCardProps = {
   roster: RosterPlain
@@ -34,6 +35,7 @@ export default function RosterCard({
   onMoveLast,
   onDelete
 }: RosterCardProps) {
+  const clean = useCleanName()
   const [deleteError, setDeleteError] = useState('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -68,7 +70,7 @@ export default function RosterCard({
                 className="block overflow-hidden"
               >
                 <h6 className="font-heading text-main truncate leading-snug whitespace-nowrap">
-                  {roster.rosterName}
+                  {clean(roster.rosterName)}
                 </h6>
               </Link>
             </div>
@@ -133,7 +135,7 @@ export default function RosterCard({
       {/* Roster Deletion Modal*/}
       {showDeleteConfirm && 
         <Modal
-          title={`Delete ${roster.rosterName}`}
+          title={`Delete ${clean(roster.rosterName)}`}
           onClose={() => setShowDeleteConfirm(false)}
           footer={
             <div className="flex justify-end gap-2">
@@ -168,7 +170,7 @@ export default function RosterCard({
           }
         >
           <p className="text-sm text-foreground">
-            Are you sure you want to delete <strong>{roster.rosterName}</strong>?<br/>
+            Are you sure you want to delete <strong>{clean(roster.rosterName)}</strong>?<br/>
             This cannot be undone.
           </p>
 

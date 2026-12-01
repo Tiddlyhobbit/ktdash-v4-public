@@ -123,6 +123,14 @@ export default function SettingsForm() {
               />
               Show Operative Type First
             </label>
+            <label htmlFor="filterProfanity" className="flex items-center gap-3">
+              <Checkbox
+                id="filterProfanity"
+                checked={settings.filterProfanity}
+                onChange={() => updateSetting('filterProfanity', !settings.filterProfanity)}
+              />
+              Filter Profanity in Names
+            </label>
             <label htmlFor="fontFamily" className="flex items-center gap-3">
               Font:
               <select

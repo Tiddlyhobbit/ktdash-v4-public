@@ -3,6 +3,7 @@ import { generatePageMetadata } from '@/lib/utils/generateMetadata'
 import { KillteamService } from '@/src/services'
 import { notFound, redirect } from 'next/navigation'
 import KillteamEditorClient from './KillteamEditorClient'
+import { censorName } from '@/lib/utils/profanity'
 
 export async function generateMetadata({ params }: { params: Promise<{ killteamId: string }>  }) {
   const { killteamId } = await params
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ killteamI
   if (!killteam) return {}
 
   const description =
-    (killteam.isHomebrew ? `Homebrew by ${killteam.user?.userName ?? 'Unknown'} - ` : '')
+    (killteam.isHomebrew ? `Homebrew by ${censorName(killteam.user?.userName) ?? 'Unknown'} - ` : '')
     + killteam.description
 
   return generatePageMetadata({

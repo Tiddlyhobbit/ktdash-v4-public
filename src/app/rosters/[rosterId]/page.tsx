@@ -7,6 +7,7 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import RosterPageClient from './RosterPageClient'
+import { censorName } from '@/lib/utils/profanity'
 
 // generateMetadata and the page share one load per request
 const getRoster = cache((rosterId: string) => RosterService.getRoster(rosterId))
@@ -42,13 +43,13 @@ export async function generateMetadata({ params, searchParams }:
     : `/img/killteams/${roster.killteam?.killteamId}.webp`
 
   return generatePageMetadata({
-    title: `${roster.rosterName} by ${roster.user?.userName}${isGallery ? ' - Gallery' : ''}`,
+    title: `${censorName(roster.rosterName)} by ${censorName(roster.user?.userName)}${isGallery ? ' - Gallery' : ''}`,
     description: roster.description || `${roster.killteam?.killteamName} Roster for KillTeam`,
     images: 
       images.length > 0
       ? images.map((img) => ({url: img}))
       : [{ url: fallbackKillteamImg }],
-    keywords: [roster.rosterName, roster.killteam?.killteamName ?? '', isGallery ? 'photo gallery' : '', 'roster', 'roster builder', 'battle tracker'],
+    keywords: [censorName(roster.rosterName), roster.killteam?.killteamName ?? '', isGallery ? 'photo gallery' : '', 'roster', 'roster builder', 'battle tracker'],
     pagePath: `/rosters/${roster.rosterId}${isGallery ? '/gallery' : ''}`
   })
 }
