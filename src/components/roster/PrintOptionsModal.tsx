@@ -80,6 +80,9 @@ export default function PrintOptionsModal({
   const set = (key: keyof PrintOptions, value: boolean) => setOptions(prev => ({ ...prev, [key]: value }))
 
   const nothingToPrint = !options.operatives && !options.ploys && !options.equipment && !options.ops
+  // "All equipment" with neither source ticked would print no equipment
+  const noEquipmentSource = options.equipment && !options.equipmentSelectedOnly
+    && !options.equipmentFaction && !options.equipmentUniversal
 
   const handlePrint = () => {
     savePrintOptions(options)
@@ -95,7 +98,7 @@ export default function PrintOptionsModal({
           <Button variant="ghost" onClick={onClose}>
             <h6>Cancel</h6>
           </Button>
-          <Button onClick={handlePrint} disabled={nothingToPrint}>
+          <Button onClick={handlePrint} disabled={nothingToPrint || noEquipmentSource}>
             <h6>Print</h6>
           </Button>
         </div>
@@ -131,27 +134,41 @@ export default function PrintOptionsModal({
         <div>
           <OptionRow id="print_equipment" label="Equipment" checked={options.equipment} onChange={(v) => set('equipment', v)} />
           <div className="ml-6 mt-1 space-y-1">
-            <OptionRow
+            <RadioRow
               id="print_eq_selected"
-              label={`Selected only (${selectedEquipmentCount} selected)`}
+              name="print_equipment_scope"
+              label={`Selected equipment only (${selectedEquipmentCount} selected)`}
               checked={options.equipmentSelectedOnly}
               disabled={!options.equipment}
-              onChange={(v) => set('equipmentSelectedOnly', v)}
+              onChange={() => set('equipmentSelectedOnly', true)}
             />
-            <OptionRow
-              id="print_eq_faction"
-              label="Include faction equipment"
-              checked={options.equipmentFaction}
+            <RadioRow
+              id="print_eq_all"
+              name="print_equipment_scope"
+              label="All equipment"
+              checked={!options.equipmentSelectedOnly}
               disabled={!options.equipment}
-              onChange={(v) => set('equipmentFaction', v)}
+              onChange={() => set('equipmentSelectedOnly', false)}
             />
-            <OptionRow
-              id="print_eq_universal"
-              label="Include universal equipment"
-              checked={options.equipmentUniversal}
-              disabled={!options.equipment}
-              onChange={(v) => set('equipmentUniversal', v)}
-            />
+            <div className="ml-6 space-y-1">
+              <OptionRow
+                id="print_eq_faction"
+                label="Faction equipment"
+                checked={options.equipmentFaction}
+                disabled={!options.equipment || options.equipmentSelectedOnly}
+                onChange={(v) => set('equipmentFaction', v)}
+              />
+              <OptionRow
+                id="print_eq_universal"
+                label="Universal equipment"
+                checked={options.equipmentUniversal}
+                disabled={!options.equipment || options.equipmentSelectedOnly}
+                onChange={(v) => set('equipmentUniversal', v)}
+              />
+              {noEquipmentSource && (
+                <p className="text-sm text-muted-foreground">Tick faction or universal equipment, or untick Equipment.</p>
+              )}
+            </div>
           </div>
         </div>
 

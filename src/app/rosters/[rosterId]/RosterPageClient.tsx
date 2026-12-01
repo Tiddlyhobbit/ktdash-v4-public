@@ -129,9 +129,9 @@ export default function RosterPageClient({
   const rosterEqIds = roster.eqIds?.split(',').filter(Boolean) ?? []
   const printEquipment = printOptions.equipment
     ? (roster.killteam?.equipments ?? []).filter((eq) => {
-      const isFaction = eq.killteamId != null
-      if (isFaction ? !printOptions.equipmentFaction : !printOptions.equipmentUniversal) return false
-      return !printOptions.equipmentSelectedOnly || rosterEqIds.includes(eq.eqId)
+      // Selected equipment prints whatever its source; otherwise filter by faction/universal
+      if (printOptions.equipmentSelectedOnly) return rosterEqIds.includes(eq.eqId)
+      return eq.killteamId != null ? printOptions.equipmentFaction : printOptions.equipmentUniversal
     })
     : []
 
