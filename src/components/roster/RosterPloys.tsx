@@ -18,8 +18,8 @@ type RosterPloysProps = {
 export default function RosterPloys({ killteam, roster, isOwner, onRosterUpdate, isActive = true }: RosterPloysProps) {
   const rosterPloyIds = roster?.ployIds?.split(',').filter(Boolean) ?? [];
 
-  // Used (ticked) ploys sink to the bottom of their section, but only when the tab is opened
-  // (or the ployIds are cleared for a new turn), so a ploy doesn't jump away as soon as it's ticked.
+  // Sections are re-ordered only when the tab is opened (or the ployIds are cleared for a new turn),
+  // so a ploy doesn't jump away as soon as it's ticked.
   const [sortUsedIds, setSortUsedIds] = useState<string[]>(rosterPloyIds)
   useEffect(() => {
     if (isActive) setSortUsedIds(roster?.ployIds?.split(',').filter(Boolean) ?? [])
@@ -30,12 +30,18 @@ export default function RosterPloys({ killteam, roster, isOwner, onRosterUpdate,
     if (ployIdsCleared) setSortUsedIds([])
   }, [ployIdsCleared])
 
-  // Strategy ('S') before Firefight ('F'), then unused before used; stable sort keeps seq order otherwise
-  const isSortedAsUsed = (ployId: string) => (sortUsedIds.includes(ployId) ? 1 : 0)
+  // Sections: active strategy ploys (they last the whole turning point), then firefight ploys
+  // (unused first, used ones at the bottom), then the strategy ploys not yet activated.
+  // Stable sort keeps seq order within each section.
+  const isStrategy = (ployType: string) => ployType === 'S'
+  const sectionOf = (ploy: { ployId: string, ployType: string }) =>
+    isStrategy(ploy.ployType) ? (sortUsedIds.includes(ploy.ployId) ? 0 : 2) : 1
   const sortedPloys = killteam?.ploys
     ? [...killteam.ploys].sort((a, b) =>
-      b.ployType.localeCompare(a.ployType) || isSortedAsUsed(a.ployId) - isSortedAsUsed(b.ployId))
+      sectionOf(a) - sectionOf(b)
+      || (sortUsedIds.includes(a.ployId) ? 1 : 0) - (sortUsedIds.includes(b.ployId) ? 1 : 0))
     : undefined
+  const sectionTitles = ['Active Strategy Ploys', 'Firefight Ploys', 'Strategy Ploys']
 
   const togglePloy = async (ployId: string) => {
     if (!roster) return;
@@ -63,16 +69,17 @@ export default function RosterPloys({ killteam, roster, isOwner, onRosterUpdate,
     <div className="max-w-3xl items-center mx-auto">
       {sortedPloys?.map((ploy, idx) => {
 
-        const prevType = idx > 0 ? sortedPloys[idx - 1].ployType : null
-        const showHeading = ploy.ployType !== prevType
-        const isUsed = rosterPloyIds.includes(ploy.ployId)
+        const section = sectionOf(ploy)
+        const showHeading = idx === 0 || section !== sectionOf(sortedPloys[idx - 1])
+        // Only firefight ploys are spent once used; ticked strategy ploys stay fully visible
+        const isUsed = rosterPloyIds.includes(ploy.ployId) && !isStrategy(ploy.ployType)
 
         return (
           <div key={ploy.ployId}
             onClick={(e) => { if ((e.target as HTMLElement).tagName === 'INPUT') return; togglePloy(ploy.ployId) }}>
             {showHeading && (
               <h4 className="text-main text-center my-4">
-                {ploy.ployType === 'S' ? 'Strategy Ploys' : 'Firefight Ploys'}
+                {sectionTitles[section]}
               </h4>
             )}
 
@@ -81,7 +88,7 @@ export default function RosterPloys({ killteam, roster, isOwner, onRosterUpdate,
                 {isOwner && (
                   <Checkbox
                     className="mr-2"
-                    checked={isUsed}
+                    checked={rosterPloyIds.includes(ploy.ployId)}
                     onChange={() => togglePloy(ploy.ployId)}
                     aria-label={ploy.ployName}
                   />
