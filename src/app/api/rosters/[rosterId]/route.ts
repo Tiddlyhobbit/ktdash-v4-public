@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { validateName } from '@/lib/utils/nameValidation'
 import { RosterService } from '@/services/roster.service'
 import { NextResponse } from 'next/server'
 
@@ -31,6 +32,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ roster
 
   // Get the PATCH request in full
   const updates = await req.json()
+
+  // Validate the roster name if it's being changed
+  if (updates.rosterName !== undefined) {
+    const nameCheck = validateName('rosterName', updates.rosterName)
+    if (!nameCheck.ok) return new NextResponse(nameCheck.error, { status: 400 })
+    updates.rosterName = nameCheck.name
+  }
 
   // Check spotlight toggle - Only admin can turn on the spotlight
   if (updates.isSpotlight && !roster.isSpotlight && session?.user.userId != 'vince') {

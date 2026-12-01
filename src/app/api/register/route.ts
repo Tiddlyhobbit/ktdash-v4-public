@@ -1,28 +1,26 @@
 import { prisma } from '@/lib/prisma'
+import { validateName } from '@/lib/utils/nameValidation'
 import { genId } from '@/lib/utils/utils'
 import { RosterService } from '@/services'
 import { hash } from 'bcryptjs'
 import { NextResponse } from 'next/server'
 
 export async function POST(req: Request) {
-  const { userName, password } = await req.json()
+  const { userName: rawUserName, password } = await req.json()
 
-  if (!userName || !password) {
+  if (!rawUserName || !password) {
     return new NextResponse('Missing fields', { status: 400 })
   }
 
-  if (userName.length < 4) {
-    return new NextResponse('UserName is too short (minimum 4 characters)', { status: 400 })
+  // Length, allowed characters and profanity
+  const nameCheck = validateName('userName', rawUserName)
+  if (!nameCheck.ok) {
+    return new NextResponse(nameCheck.error, { status: 400 })
   }
+  const userName = nameCheck.name
 
   if (password.length < 6) {
     return new NextResponse('Password is too short (minimum 6 characters)', { status: 400 })
-  }
-
-  // Reject usernames with disallowed characters
-  const validUsernamePattern = /^[a-zA-Z0-9_-]+$/
-  if (!validUsernamePattern.test(userName)) {
-    return new NextResponse('Username can only contain letters, numbers, dashes, and underscores', { status: 400 })
   }
 
   const existing = await prisma.user.findUnique({ where: { userName } })

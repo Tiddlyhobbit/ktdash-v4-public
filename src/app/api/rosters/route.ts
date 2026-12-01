@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { validateName } from '@/lib/utils/nameValidation'
 import { RosterService } from '@/services/roster.service'
 import { NextResponse } from 'next/server'
 
@@ -12,6 +13,11 @@ export async function POST(req: Request) {
 
   // Force the roster to belong to current user
   data.userId = session.user.userId
+
+  // Validate the roster name
+  const nameCheck = validateName('rosterName', data.rosterName)
+  if (!nameCheck.ok) return new NextResponse(nameCheck.error, { status: 400 })
+  data.rosterName = nameCheck.name
 
   // Create the roster
   const roster = await RosterService.createRoster(data)

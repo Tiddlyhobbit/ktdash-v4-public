@@ -244,7 +244,8 @@ export default function RosterPageClient({
       setShowEditRosterModal(false)
     } else {
       console.error('Failed to update roster info')
-      toast.error('Failed to save roster')
+      // 400 responses carry a user-facing validation message (e.g. a rejected name)
+      toast.error(res.status === 400 ? await res.text() : 'Failed to save roster')
     }
   }
 

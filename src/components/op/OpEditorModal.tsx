@@ -170,7 +170,9 @@ export default function OpEditorModal({
         })
 
         if (!res.ok) {
-          toast.error('Failed to save operative')
+          // 400 responses carry a user-facing validation message (e.g. a rejected name); keep the editor open
+          toast.error(res.status === 400 ? await res.text() : 'Failed to save operative')
+          return
         }
 
         const result = await res.json()

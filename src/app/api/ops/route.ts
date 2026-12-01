@@ -1,12 +1,18 @@
 import { getAuthSession } from '@/lib/auth'
+import { validateName } from '@/lib/utils/nameValidation'
 import { OpService, RosterService } from '@/src/services'
 import { NextResponse } from 'next/server'
 
 export async function POST(req: Request) {
-  const { opName, opTypeId, rosterId, wepIds, optionIds, currWOUNDS } = await req.json()
+  const { opName: rawOpName, opTypeId, rosterId, wepIds, optionIds, currWOUNDS } = await req.json()
 
   const session = await getAuthSession()
   if (!session?.user) return new NextResponse('Unauthorized', { status: 401 })
+
+  // Validate the operative name
+  const nameCheck = validateName('opName', rawOpName)
+  if (!nameCheck.ok) return new NextResponse(nameCheck.error, { status: 400 })
+  const opName = nameCheck.name
 
   const roster = await RosterService.getRoster(rosterId)
 

@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { validateName } from '@/lib/utils/nameValidation'
 import { OpService } from '@/services/op.service'
 import { RosterService } from '@/services/roster.service'
 import { NextResponse } from 'next/server'
@@ -15,10 +16,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ opId: st
 // Update an Op
 export async function PATCH(req: Request, { params }: { params: Promise<{ opId: string }> }) {
   const { opId } = await params
-  const { opName, currWOUNDS, isActivated, isDeployed, wepIds, optionIds, opOrder, description } = await req.json()
+  const { opName: rawOpName, currWOUNDS, isActivated, isDeployed, wepIds, optionIds, opOrder, description } = await req.json()
 
   const session = await getAuthSession()
   if (!session?.user) return new NextResponse('Unauthorized', { status: 401 })
+
+  // Validate the operative name if it's being changed
+  let opName: string | undefined = undefined
+  if (rawOpName !== undefined) {
+    const nameCheck = validateName('opName', rawOpName)
+    if (!nameCheck.ok) return new NextResponse(nameCheck.error, { status: 400 })
+    opName = nameCheck.name
+  }
 
   const op = await OpService.getOp(opId)
 

@@ -74,19 +74,19 @@ export default function AddRosterForm({ initialKillteam }: { initialKillteam?: K
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                          rosterName: rosterName == '' ? selectedKillteam?.killteamName : rosterName,
+                          rosterName: rosterName.trim() == '' ?selectedKillteam?.killteamName : rosterName,
                           killteamId: selectedKillteam.killteamId,
                         }),
                       })
   
-                      if (!res.ok) throw new Error('Failed to create roster')
+                      if (!res.ok) throw new Error(res.status === 400 ? await res.text() : 'Could not create roster')
                       toast.success('Roster created, redirecting...')
   
                       const { rosterId } = await res.json()
                       router.push(`/rosters/${rosterId}`)
                     } catch (err) {
                       console.error(err)
-                      toast.error('Could not create roster')
+                      toast.error(err instanceof Error ? err.message : 'Could not create roster')
                     } finally {
                       setCreatingRoster(false)
                     }
@@ -97,19 +97,19 @@ export default function AddRosterForm({ initialKillteam }: { initialKillteam?: K
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                          rosterName: rosterName == '' ? selectedKillteam?.killteamName : rosterName,
+                          rosterName: rosterName.trim() == '' ?selectedKillteam?.killteamName : rosterName,
                           killteamId: selectedKillteam?.killteamId,
                         }),
                       })
   
-                      if (!res.ok) throw new Error('Failed to create roster')
+                      if (!res.ok) throw new Error(res.status === 400 ? await res.text() : 'Could not create roster')
                       toast.success('Roster created, redirecting...')
   
                       const { rosterId } = await res.json()
                       router.push(`/rosters/${rosterId}`)
                     } catch (err) {
                       console.error(err)
-                      toast.error('Could not create roster')
+                      toast.error(err instanceof Error ? err.message : 'Could not create roster')
                     } finally {
                       setCreatingRoster(false)
                     }

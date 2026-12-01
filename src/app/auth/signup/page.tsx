@@ -34,8 +34,13 @@ export default function SignUpPage() {
     e.preventDefault()
     setError('')
 
-    if (userName.length < 3) {
+    if (userName.length < 4) {
       setError('User name must be at least 4 characters long.')
+      return
+    }
+
+    if (userName.length > 32) {
+      setError('User name must be at most 32 characters long.')
       return
     }
 
@@ -72,8 +77,13 @@ export default function SignUpPage() {
       } else {
         setError('Sign in failed after registration.')
       }
+    } else if (res.status === 400) {
+      // Validation message from the server (e.g. a rejected username)
+      setError(await res.text())
+    } else if (res.status === 409) {
+      setError('That username is already taken.')
     } else {
-      setError('Sign up failed. Username may already exist.')
+      setError('Sign up failed. Please try again.')
     }
   }
 

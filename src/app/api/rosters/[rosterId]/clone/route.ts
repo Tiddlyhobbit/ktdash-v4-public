@@ -1,4 +1,5 @@
 import { getAuthSession } from '@/lib/auth'
+import { validateName } from '@/lib/utils/nameValidation'
 import { RosterService } from '@/services'
 import { NextResponse } from 'next/server'
 
@@ -18,7 +19,15 @@ export async function POST(
   const rosterRow = await RosterService.getRosterRow(rosterId)
   if (!rosterRow) return new NextResponse('Roster not found', { status: 404 })
 
-  const newRosterName = data.rosterName ? data.rosterName : (rosterRow.userId == session.user.userId ? `${rosterRow.rosterName} - Copy` : `${rosterRow.rosterName}`)
+  // Validate a user-supplied name; names copied from the source roster were validated when they were set
+  let requestedName: string | null = null
+  if (data?.rosterName) {
+    const nameCheck = validateName('rosterName', data.rosterName)
+    if (!nameCheck.ok) return new NextResponse(nameCheck.error, { status: 400 })
+    requestedName = nameCheck.name
+  }
+
+  const newRosterName = requestedName ?? (rosterRow.userId == session.user.userId ? `${rosterRow.rosterName} - Copy` : `${rosterRow.rosterName}`)
   
   // Now create the roster and its ops
   const newRoster = await RosterService.cloneRoster(rosterId, session.user.userId, newRosterName)
