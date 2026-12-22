@@ -243,10 +243,12 @@ export default function UserPageClient({ user, isOwner, battles }: UserPageClien
                 isOwner={isOwner}
                 showUser={false}
                 showKillteam={true}
-                onMoveUp={canMove ? () => moveRoster(idx, idx - 1) : undefined}
-                onMoveDown={canMove ? () => moveRoster(idx, idx + 1) : undefined}
-                onMoveFirst={canMove ? () => moveRoster(idx, 0) : undefined}
-                onMoveLast={canMove ? () => moveRoster(idx, (rosters?.length ?? 1) - 1) : undefined}
+                moveActions={canMove ? {
+                  up: () => moveRoster(idx, idx - 1),
+                  first: () => moveRoster(idx, 0),
+                  down: () => moveRoster(idx, idx + 1),
+                  last: () => moveRoster(idx, (rosters?.length ?? 1) - 1),
+                } : undefined}
                 onDelete={isOwner ? handleDelete : undefined}
               />
             )

@@ -358,6 +358,13 @@ export default function RosterPageClient({
     }
   }
 
+  const getMoveActions = (opId: string) => ({
+    up: () => reorderOp(opId, 'up'),
+    first: () => reorderOp(opId, 'top'),
+    down: () => reorderOp(opId, 'down'),
+    last: () => reorderOp(opId, 'bottom'),
+  })
+
   const updateOpSeqs = async(ops: OpPlain[]) => {
     // Prepare payload: [{ opId, seq }]
     const payload = ops.map((op, idx) => ({
@@ -677,10 +684,7 @@ export default function RosterPageClient({
                       allWeaponRules={allWeaponRules}
                       onOpUpdated={updateOp}
                       onOpDeleted={deleteOp}
-                      onMoveUp={isOwner ? () => reorderOp(op.opId, 'up') : () => {}}
-                      onMoveDown={isOwner ? () => reorderOp(op.opId, 'down') : () => {}}
-                      onMoveFirst={isOwner ? () => reorderOp(op.opId, 'top') : () => {}}
-                      onMoveLast={isOwner ? () => reorderOp(op.opId, 'bottom') : () => {}}
+                      moveActions={getMoveActions(op.opId)}
                       onPortraitClick={() => handlePortraitClick(`${getOpPortraitUrl(op.opId)}?v=${toEpochMs(op.portraitUpdatedAt)}`)}
                     />)
                 })}
@@ -712,10 +716,7 @@ export default function RosterPageClient({
                       allWeaponRules={allWeaponRules}
                       onOpUpdated={updateOp}
                       onOpDeleted={deleteOp}
-                      onMoveUp={isOwner ? () => reorderOp(op.opId, 'up') : () => {}}
-                      onMoveDown={isOwner ? () => reorderOp(op.opId, 'down') : () => {}}
-                      onMoveFirst={isOwner ? () => reorderOp(op.opId, 'top') : () => {}}
-                      onMoveLast={isOwner ? () => reorderOp(op.opId, 'bottom') : () => {}}
+                      moveActions={getMoveActions(op.opId)}
                       onPortraitClick={() =>
                         handlePortraitClick(`${getOpPortraitUrl(op.opId)}?v=${toEpochMs(op.portraitUpdatedAt)}`)
                       }

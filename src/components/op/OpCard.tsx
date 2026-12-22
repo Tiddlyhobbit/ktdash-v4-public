@@ -7,16 +7,19 @@ import { getOpTypeUniqueAbilitiesAndOptions, getOpUniqueAbilitiesAndOptions, get
 import { WeaponRule } from '@/lib/utils/weaponRules'
 import WeaponTable from '@/src/components/shared/WeaponTable'
 import { KillteamPlain, OpPlain, OpTypePlain, RosterPlain } from '@/types'
-import { Menu, MenuButton } from '@headlessui/react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { FaHeartPulse } from 'react-icons/fa6'
-import { FiEdit, FiMoreVertical, FiPause } from 'react-icons/fi'
+import { FiEdit, FiPause } from 'react-icons/fi'
 import { GiDeathSkull } from 'react-icons/gi'
-import { Button, Modal } from '../ui'
+import { Button } from '../ui'
+import { CardMenu, MoveActions } from '../ui/CardMenu'
+import ConfirmDeleteModal from '../ui/ConfirmDeleteModal'
 import Markdown from '../ui/Markdown'
 import MarkdownEditor from '../ui/MarkdownEditor'
 import OpCardMenu from './OpCardMenu'
 import OpEditorModal from './OpEditorModal'
+import OpOrderModal, { OrderChoice } from './OpOrderModal'
+import OpWoundsModal from './OpWoundsModal'
 
 type OpCardProps = {
   op: OpPlain | OpTypePlain
@@ -25,11 +28,7 @@ type OpCardProps = {
   isOwner: boolean
   allWeaponRules: WeaponRule[]
   onOpUpdated?: (u: OpPlain) => void
-  onMoveUp?: () => void
-  onMoveFirst?: () => void
-  onMoveDown?: () => void
-  onMoveLast?: () => void
-  onDelete?: (rosterId: string) => void
+  moveActions?: MoveActions
   onOpDeleted?: (id: string) => void
   onPortraitClick?: (id: string) => void
   killteam?: KillteamPlain | null
@@ -42,10 +41,7 @@ export default function OpCard({
   isOwner,
   allWeaponRules,
   onOpUpdated,
-  onMoveUp,
-  onMoveFirst,
-  onMoveDown,
-  onMoveLast,
+  moveActions,
   onOpDeleted,
   onPortraitClick,
   killteam,
@@ -71,24 +67,13 @@ export default function OpCard({
   const [showOrderModal, setShowOrderModal] = useState(false)
   const [showOpEditorModal, setShowOpEditorModal] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [opIsDeployed, setOpIsDeployed] = useState(!op.isOpType && op.isDeployed)
   const [isCollapsed, setIsCollapsed] = useState(false)
-
-  // Op state tracking
-  const [newCurrWOUNDS, setNewCurrWOUNDS] = useState(!op.isOpType ? op.currWOUNDS : 0)
-  
-  // Delete state
-  const [deleteError, setDeleteError] = useState('')
 
   // For printing - Get operative unique abilities and options
   const { abilities: opUniqueAbilities, options: opUniqueOptions } = getOpUniqueAbilitiesAndOptions(roster ?? undefined, !op.isOpType && op || undefined)
   const { abilities: opTypeUniqueAbilities, options: opTypeUniqueOptions } = op.isOpType
     ? getOpTypeUniqueAbilitiesAndOptions(killteam ?? roster?.killteam ?? undefined, op as OpTypePlain)
     : { abilities: [], options: [] }
-
-  useEffect(() => {
-    !op.isOpType && setNewCurrWOUNDS(op.currWOUNDS ?? 0)
-  }, [op.currWOUNDS])
 
   const showDesc = (title: string, description: string) => {
     showInfoModal({
@@ -117,11 +102,60 @@ export default function OpCard({
 
     if (res.ok) {
       const updated = await res.json()
-      setOpIsDeployed(updated.isDeployed)
       onOpUpdated?.(updated)
     } else {
       console.error('Failed to update deployment')
     }
+  }
+
+  const saveOrder = async ({ opOrder, isActivated }: OrderChoice) => {
+    if (op.isOpType) return
+
+    const res = await fetch(`/api/ops/${op.opId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isActivated, opOrder }),
+    })
+
+    if (res.ok) {
+      const updated = await res.json()
+      op.isActivated = updated.isActivated
+      op.opOrder = updated.opOrder
+      setShowOrderModal(false)
+    } else {
+      console.error('Failed to update order/activation')
+    }
+  }
+
+  const saveWounds = async (currWOUNDS: number) => {
+    if (op.isOpType) return
+
+    const res = await fetch(`/api/ops/${op.opId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currWOUNDS }),
+    })
+
+    if (res.ok) {
+      const updated = await res.json()
+      op.currWOUNDS = updated.currWOUNDS
+      onOpUpdated?.(updated)
+      setShowWOUNDSModal(false)
+    } else {
+      console.error('Failed to update HIT')
+    }
+  }
+
+  const deleteOp = async () => {
+    if (op.isOpType) return
+
+    const res = await fetch(`/api/ops/${op.opId}`, { method: 'DELETE' })
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      throw new Error(body.message || 'Failed to delete op')
+    }
+    onOpDeleted?.(op.opId)
   }
 
   // Notes/description
@@ -217,22 +251,16 @@ export default function OpCard({
               </div>
 
               {/* Menu */}
-              {isOwner && (
-                <Menu as="div" className="relative flex-shrink-0 noprint">
-                  <MenuButton as="button" className="p-1">
-                    <FiMoreVertical className="w-5 h-5" />
-                  </MenuButton>
+              {isOwner && !op.isOpType && (
+                <CardMenu>
                   <OpCardMenu
-                    isDeployed={opIsDeployed}
+                    isDeployed={op.isDeployed}
                     onEdit={() => setShowOpEditorModal(true)}
                     onToggleDeploy={toggleDeploy}
                     onDelete={() => setShowDeleteConfirm(true)}
-                    onMoveUp={onMoveUp}
-                    onMoveDown={onMoveDown}
-                    onMoveFirst={onMoveFirst}
-                    onMoveLast={onMoveLast}
+                    moveActions={moveActions}
                   />
-                </Menu>
+                </CardMenu>
               )}
             </div>
 
@@ -411,147 +439,14 @@ export default function OpCard({
       </div>
 
       {/* HIT Modal */}
-      {!op.isOpType && showWOUNDSModal && (() => {
-        const maxWounds = op.WOUNDS || 0
-        const values = Array.from({ length: maxWounds + 1 }, (_, i) => i)
-        
-        return (
-          <Modal title={op.opName || getShortOpTypeName(op.opType) || ''} onClose={() => setShowWOUNDSModal(false)}>
-            <div className="grid grid-cols-6 gap-2">
-              {/* We have to force WOUNDS as a number here */}
-              {values.map(i => (
-                <Button
-                  key={i}
-                  variant={newCurrWOUNDS === i ? 'highlighted' : 'ghost'}
-                  className="flex-1 py-2 rounded text-xl flex items-center justify-center stat"
-                  onClick={async () => {
-                    const res = await fetch(`/api/ops/${op.opId}`, {
-                      method: 'PATCH',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ currWOUNDS: i }),
-                    })
+      {!op.isOpType && showWOUNDSModal && (
+        <OpWoundsModal op={op} onSelect={saveWounds} onClose={() => setShowWOUNDSModal(false)} />
+      )}
 
-                    if (res.ok) {
-                      const updated = await res.json()
-                      setNewCurrWOUNDS(updated.currWOUNDS)
-                      op.currWOUNDS = updated.currWOUNDS
-                      onOpUpdated && onOpUpdated(updated)
-                      setShowWOUNDSModal(false)
-                    } else {
-                      console.error('Failed to update HIT')
-                    }
-                  }}
-                >
-                  <span className="stat">{i}</span>
-                </Button>
-              ))}
-            </div>
-          </Modal>
-        )
-      })()}
-
-      
       {/* Order/Activation Modal */}
-      {!op.isOpType && showOrderModal && (() => {
-        return (
-          <Modal title={op.opName || getShortOpTypeName(op.opType) || ''} onClose={() => setShowOrderModal(false)}>
-            <div className="grid grid-cols-4 gap-2">
-              <button
-                key="concealedready"
-                className={`flex-1 flex-col text-sm py-2 rounded border border-border flex items-center justify-center ghost ${op.opOrder === 'concealed' && op.isActivated == false ? 'border-main' : ''}`}
-                onClick={async () => {
-                  const res = await fetch(`/api/ops/${op.opId}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ isActivated: false, opOrder: 'concealed' }),
-                  })
-
-                  if (res.ok) {
-                    const updated = await res.json()
-                    op.isActivated = updated.isActivated
-                    !op.isOpType && (op.opOrder = updated.opOrder)
-                    setShowOrderModal(false)
-                  } else {
-                    console.error('Failed to update order/activation')
-                  }
-                }}
-              >
-                <img src="/icons/concealedOrange.png" className="w-8 h-8" loading="lazy" decoding="async" />
-                Concealed<br/>Ready
-              </button>
-              <button
-                key="concealedactivated"
-                className={`flex-1 flex-col text-sm py-2 rounded border border-border flex items-center justify-center ghost ${op.opOrder === 'concealed' && op.isActivated == true ? 'border-main' : ''}`}
-                onClick={async () => {
-                  const res = await fetch(`/api/ops/${op.opId}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ isActivated: true, opOrder: 'concealed' }),
-                  })
-
-                  if (res.ok) {
-                    const updated = await res.json()
-                    op.isActivated = updated.isActivated
-                    !op.isOpType && (op.opOrder = updated.opOrder)
-                    setShowOrderModal(false)
-                  } else {
-                    console.error('Failed to update order/activation')
-                  }
-                }}
-              >
-                <img src="/icons/concealedWhite.png" className="w-8 h-8" loading="lazy" decoding="async" />
-                Concealed<br/>Activated
-              </button>
-              <button
-                key="engagedready"
-                className={`flex-1 flex-col text-sm py-2 rounded border border-border flex items-center justify-center ghost ${op.opOrder === 'engaged' && op.isActivated == false ? 'border-main' : ''}`}
-                onClick={async () => {
-                  const res = await fetch(`/api/ops/${op.opId}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ isActivated: false, opOrder: 'engaged' }),
-                  })
-
-                  if (res.ok) {
-                    const updated = await res.json()
-                    op.isActivated = updated.isActivated
-                    !op.isOpType && (op.opOrder = updated.opOrder)
-                    setShowOrderModal(false)
-                  } else {
-                    console.error('Failed to update order/activation')
-                  }
-                }}
-              >
-                <img src="/icons/engagedOrange.png" className="w-8 h-8" loading="lazy" decoding="async" />
-                Engaged<br/>Ready
-              </button>
-              <button
-                key="engagedactivated"
-                className={`flex-1 flex-col text-sm py-2 rounded border border-border flex items-center justify-center ghost ${op.opOrder === 'engaged' && op.isActivated == true ? 'border-main' : ''}`}
-                onClick={async () => {
-                  const res = await fetch(`/api/ops/${op.opId}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ isActivated: true, opOrder: 'engaged' }),
-                  })
-
-                  if (res.ok) {
-                    const updated = await res.json()
-                    op.isActivated = updated.isActivated
-                    !op.isOpType && (op.opOrder = updated.opOrder)
-                    setShowOrderModal(false)
-                  } else {
-                    console.error('Failed to update order/activation')
-                  }
-                }}
-              >
-                <img src="/icons/engagedWhite.png" className="w-8 h-8" loading="lazy" decoding="async" />
-                Engaged<br/>Activated
-              </button>
-            </div>
-          </Modal>
-        )
-      })()}
+      {!op.isOpType && showOrderModal && (
+        <OpOrderModal op={op} onSelect={saveOrder} onClose={() => setShowOrderModal(false)} />
+      )}
 
       {/* Editor Modal */}
       {!op.isOpType && showOpEditorModal && (
@@ -571,53 +466,12 @@ export default function OpCard({
       )}
 
       {/* Op Deletion Modal*/}
-      {!op.isOpType && showDeleteConfirm && 
-        <Modal
-          title={`Delete ${op.opName == '' ? op.opName : op.opName}`}
+      {!op.isOpType && showDeleteConfirm &&
+        <ConfirmDeleteModal
+          name={op.opName || getShortOpTypeName(op.opType) || ''}
+          onConfirm={deleteOp}
           onClose={() => setShowDeleteConfirm(false)}
-          footer={
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>
-                <h6>Cancel</h6>
-              </Button>
-              <Button
-                onClick={async () => {
-                  setDeleteError('')
-                
-                  try {
-                    if (!op.opId) {
-                      console.error('No opId defined — cannot delete.')
-                      return
-                    }
-
-                    const res = await fetch(`/api/ops/${op.opId}`, { method: 'DELETE' })
-                
-                    if (!res.ok) {
-                      const body = await res.json().catch(() => ({}))
-                      throw new Error(body.message || 'Failed to delete op')
-                    }
-
-                    onOpDeleted?.(op.opId)
-                    setShowDeleteConfirm(false)
-                  } catch (err: any) {
-                    setDeleteError(err.message || 'Something went wrong')
-                  }
-                }}
-              >
-                <h6>Delete</h6>
-              </Button>
-            </div>
-          }
-        >
-          <p className="text-sm text-foreground">
-            Are you sure you want to delete <strong>{op.opName == '' ? op.opName : op.opName}</strong>?<br/>
-            This cannot be undone.
-          </p>
-
-          {deleteError && (
-            <p className="text-sm text-destructive">{deleteError}</p>
-          )}
-        </Modal>
+        />
       }
     </>
   )

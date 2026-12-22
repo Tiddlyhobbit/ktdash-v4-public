@@ -1,6 +1,6 @@
 'use client'
 
-import { getOpPortraitUrl, getRosterPortraitUrl, toEpochMs } from '@/lib/utils/imageUrls'
+import { getOpPortraitUrl, getRosterCardImageUrl, toEpochMs } from '@/lib/utils/imageUrls'
 import { KillteamPlain, RosterPlain, SpotlightRosterPlain } from '@/types'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -19,11 +19,7 @@ export default function RosterSpotlightCard({
   showUserLink = true,
   showKillteamLink = true
 }: RosterSpotlightCardProps) {
-  const heroUrl = roster.hasCustomPortrait
-    ? `${getRosterPortraitUrl(roster.rosterId)}?v=${toEpochMs(roster.portraitUpdatedAt)}`
-    : (roster.killteam?.isHomebrew && roster.killteam?.userId
-      ? `/api/killteams/${roster.killteamId}/portrait?thumb=1`
-      : `/img/killteams/${roster.killteamId}_thumb.webp`)
+  const heroUrl = getRosterCardImageUrl(roster)
 
   const [activeOpId, setActiveOpId] = useState<string | null>(null)
 

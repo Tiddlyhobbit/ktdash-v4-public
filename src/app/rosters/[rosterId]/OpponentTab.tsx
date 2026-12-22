@@ -158,13 +158,6 @@ export default function OpponentTab({ myRosterId, myUserId, allWeaponRules, isAc
             killteam={opponentRoster.killteam ?? null}
             isOwner={false}
             allWeaponRules={allWeaponRules}
-            onOpUpdated={() => {}}
-            onOpDeleted={() => {}}
-            onMoveUp={() => {}}
-            onMoveDown={() => {}}
-            onMoveFirst={() => {}}
-            onMoveLast={() => {}}
-            onPortraitClick={() => {}}
           />
         ))}
       </div>
