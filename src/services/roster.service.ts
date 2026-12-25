@@ -15,6 +15,12 @@ export class RosterService {
     return row ? new Roster(row) : null
   }
 
+  // VP and CP don't affect anything else on the roster, so save them without loading it all back
+  static async updateScores(rosterId: string, data: Partial<Pick<Roster, 'VP' | 'CP'>>): Promise<Pick<Roster, 'VP' | 'CP'>> {
+    const { VP, CP } = await this.repository.updateRoster(rosterId, data)
+    return { VP, CP }
+  }
+
   static async getRosterIdentityRow(rosterId: string): Promise<RosterIdentity | null> {
     return await this.repository.getRosterIdentityRow(rosterId)
   }

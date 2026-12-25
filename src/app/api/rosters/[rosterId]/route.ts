@@ -44,6 +44,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ roster
     updates.ployIds = ''
   }
 
+  // The VP and CP trackers change often during a game, so only send those two back
+  const fields = Object.keys(updates)
+  if (fields.length > 0 && fields.every((field) => field === 'VP' || field === 'CP')) {
+    return NextResponse.json(await RosterService.updateScores(rosterId, updates))
+  }
+
   // Run the update (returns the updated object)
   const updated = await RosterService.updateRoster(rosterId, updates)
 

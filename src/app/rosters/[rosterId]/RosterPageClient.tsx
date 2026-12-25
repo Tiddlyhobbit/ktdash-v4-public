@@ -222,7 +222,8 @@ export default function RosterPageClient({
   
     if (res.ok) {
       const updated = await res.json()
-      setRoster(updated)
+      // VP and CP changes only return those two fields
+      setRoster(prev => field === 'turn' ? updated : { ...prev, ...updated })
     } else {
       console.error('Failed to update roster field:', field)
     }
