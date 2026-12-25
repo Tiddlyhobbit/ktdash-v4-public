@@ -164,9 +164,9 @@ export class RosterService {
     const roster = await this.getRosterRow(rosterId)
 
     // Delete all images/portraits for this roster
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads')
-    const dirName = path.join(uploadDir, `user_${roster.userId}`, `roster_${rosterId}`)
     try {
+      const uploadDir = process.env.UPLOADS_DIR!
+      const dirName = path.resolve(uploadDir, `user_${roster.userId}`, `roster_${rosterId}`)
       await fs.rm(dirName, { recursive: true, force: true })
     }
     catch {
