@@ -177,6 +177,11 @@ hr {
 
 .printonly { display: none; }
 
+/* Collapsed cards only show their first row on screen, but still print in full */
+@media screen {
+  .opcard-collapsed > :not(:first-child) { display: none; }
+}
+
 .custom-md-editor .w-md-editor {
   @apply bg-card text-foreground font-main;
   font-family: 'Orbitron', sans-serif;

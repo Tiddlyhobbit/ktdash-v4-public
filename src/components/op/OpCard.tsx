@@ -33,6 +33,9 @@ type OpCardProps = {
   onOpDeleted?: (id: string) => void
   onPortraitClick?: (id: string) => void
   killteam?: KillteamPlain | null
+  // Pass both to control the collapsed state from the parent; otherwise the card tracks its own
+  isCollapsed?: boolean
+  onToggleCollapsed?: () => void
 }
 
 export default function OpCard({
@@ -49,6 +52,8 @@ export default function OpCard({
   onOpDeleted,
   onPortraitClick,
   killteam,
+  isCollapsed: parentIsCollapsed,
+  onToggleCollapsed,
 }: OpCardProps) {
   const { settings } = useLocalSettings()
 
@@ -72,7 +77,9 @@ export default function OpCard({
   const [showOpEditorModal, setShowOpEditorModal] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [opIsDeployed, setOpIsDeployed] = useState(!op.isOpType && op.isDeployed)
-  const [isCollapsed, setIsCollapsed] = useState(false)
+  const [localIsCollapsed, setLocalIsCollapsed] = useState(false)
+  const isCollapsed = parentIsCollapsed ?? localIsCollapsed
+  const toggleCollapsed = onToggleCollapsed ?? (() => setLocalIsCollapsed(prev => !prev))
 
   // Op state tracking
   const [newCurrWOUNDS, setNewCurrWOUNDS] = useState(!op.isOpType ? op.currWOUNDS : 0)
@@ -162,7 +169,7 @@ export default function OpCard({
 
   const cardClassName = [
     'bg-card border border-main p-1 rounded relative flex flex-col',
-    isCollapsed ? 'self-start h-auto' : 'h-full',
+    isCollapsed ? 'self-start h-auto opcard-collapsed' : 'h-full',
     'opcard',
   ].join(' ')
 
@@ -198,7 +205,7 @@ export default function OpCard({
                   </button>
                 )}
                 {/* Name */}
-                <h5 className={`font-heading truncate ${isOwner ? 'cursor-pointer' : ''} flex items-center gap-1 ${!op.isOpType && (op.currWOUNDS == 0 || !op.isDeployed) ? 'text-muted' : ''}`} onClick={() => setIsCollapsed(!isCollapsed)}>
+                <h5 className={`font-heading truncate ${isOwner ? 'cursor-pointer' : ''} flex items-center gap-1 ${!op.isOpType && (op.currWOUNDS == 0 || !op.isDeployed) ? 'text-muted' : ''}`} onClick={toggleCollapsed}>
                   {!op.isOpType && op.isDeployed && (
                     <>{seq}. </>
                   )}
@@ -261,12 +268,12 @@ export default function OpCard({
         </div>
 
         {/* Weapons */}
-        {!isCollapsed && (op.weapons?.length ?? 0) > 0 && (op.isOpType || (op.currWOUNDS !== 0 && op.isDeployed)) && (
+        {(op.weapons?.length ?? 0) > 0 && (op.isOpType || (op.currWOUNDS !== 0 && op.isDeployed)) && (
           <WeaponTable weapons={op.weapons ?? []} allWeaponRules={allWeaponRules} />
         )}
 
         {/* Abilities */}
-        {!isCollapsed && (op.abilities?.length ?? 0) > 0 && (op.isOpType || (op.currWOUNDS !== 0 && op.isDeployed)) && (
+        {(op.abilities?.length ?? 0) > 0 && (op.isOpType || (op.currWOUNDS !== 0 && op.isDeployed)) && (
           <div className="border-t border-border grid grid-cols-2 mt-2">
             <h6 className="text-muted">Abilities</h6>
             {op.abilities?.map((ability) => (
@@ -285,7 +292,7 @@ export default function OpCard({
         )}
 
         {/* Options */}
-        {!isCollapsed && (op.options?.length ?? 0) > 0 && (op.isOpType || (op.currWOUNDS !== 0 && op.isDeployed)) && (
+        {(op.options?.length ?? 0) > 0 && (op.isOpType || (op.currWOUNDS !== 0 && op.isDeployed)) && (
           <div className="border-t border-border grid grid-cols-2 mt-2">
             <h6 className="text-muted">Options</h6>
             {op.options?.map((opt) => (
@@ -301,7 +308,7 @@ export default function OpCard({
         )}
 
         {/* Description/Notes */}
-        {!isCollapsed && !op.isOpType && (isOwner || op.description) && op.isDeployed && op.currWOUNDS !== 0  && (
+        {!op.isOpType && (isOwner || op.description) && op.isDeployed && op.currWOUNDS !== 0  && (
           <div className={`border-t border-border flex flex-col ${op.description ? '' : 'noprint'}`}>
             <h6
               className={`text-muted flex items-center gap-2 ${isOwner ? 'cursor-pointer' : ''}`}
@@ -390,24 +397,22 @@ export default function OpCard({
         </div>
 
         {/* Footer */}
-        {!isCollapsed && (
-          <div className="border-t border-border mt-auto text-muted text-xs flex items-center justify-between gap-1 uppercase">
-            {(() => {
-              const basesize = op.isOpType ? (op as OpTypePlain).basesize : op.opType?.basesize
-              return basesize ? (
-                <span
-                  className="flex-shrink-0 flex items-center justify-center w-5 h-5 rounded-full border border-muted normal-case"
-                  title={`Base size: ${basesize}mm`}
-                >
-                  {basesize}
-                </span>
-              ) : null
-            })()}
-            <em>
-              {op.isOpType ? op.keywords : op.opType?.keywords}
-            </em>
-          </div>
-        )}
+        <div className="border-t border-border mt-auto text-muted text-xs flex items-center justify-between gap-1 uppercase">
+          {(() => {
+            const basesize = op.isOpType ? (op as OpTypePlain).basesize : op.opType?.basesize
+            return basesize ? (
+              <span
+                className="flex-shrink-0 flex items-center justify-center w-5 h-5 rounded-full border border-muted normal-case"
+                title={`Base size: ${basesize}mm`}
+              >
+                {basesize}
+              </span>
+            ) : null
+          })()}
+          <em>
+            {op.isOpType ? op.keywords : op.opType?.keywords}
+          </em>
+        </div>
       </div>
 
       {/* HIT Modal */}

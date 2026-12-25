@@ -6,7 +6,7 @@ import clsx from 'clsx'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
-import { FiChevronDown, FiChevronsDown, FiChevronsUp, FiChevronUp, FiCopy, FiEdit, FiHelpCircle, FiPrinter, FiShare2, FiTrash } from 'react-icons/fi'
+import { FiChevronDown, FiChevronsDown, FiChevronsUp, FiChevronUp, FiCopy, FiEdit, FiHelpCircle, FiInfo, FiList, FiMaximize2, FiMinimize2, FiPrinter, FiShare2, FiTrash } from 'react-icons/fi'
 import { toast } from 'sonner'
 import Button from '../ui/Button'
 
@@ -19,6 +19,10 @@ export default function RosterCardMenu({
   onMoveFirst,
   onMoveDown,
   onMoveLast,
+  onComposition,
+  onDeployment,
+  onCollapseAll,
+  onExpandAll,
   onPrint,
   onHelp,
 }: {
@@ -30,6 +34,10 @@ export default function RosterCardMenu({
   onMoveFirst?: () => void
   onMoveDown?: () => void
   onMoveLast?: () => void
+  onComposition?: () => void
+  onDeployment?: () => void
+  onCollapseAll?: () => void
+  onExpandAll?: () => void
   onPrint?: () => void
   onHelp?: () => void
 }) {
@@ -123,6 +131,50 @@ export default function RosterCardMenu({
                   onClick={onEdit}
                 >
                   <FiEdit /> Edit
+                </button>
+              )}
+            </MenuItem>
+          }
+          {onComposition &&
+            <MenuItem>
+              {({ focus }) => (
+                <button className={clsx('text-left text-sm w-full flex items-center gap-2', focus ? 'text-main' : 'text-foreground')}
+                  onClick={onComposition}
+                >
+                  <FiInfo /> Composition
+                </button>
+              )}
+            </MenuItem>
+          }
+          {isOwner && onDeployment &&
+            <MenuItem>
+              {({ focus }) => (
+                <button className={clsx('text-left text-sm w-full flex items-center gap-2', focus ? 'text-main' : 'text-foreground')}
+                  onClick={onDeployment}
+                >
+                  <FiList /> Deploy/Reserve
+                </button>
+              )}
+            </MenuItem>
+          }
+          {onCollapseAll &&
+            <MenuItem>
+              {({ focus }) => (
+                <button className={clsx('text-left text-sm w-full flex items-center gap-2', focus ? 'text-main' : 'text-foreground')}
+                  onClick={onCollapseAll}
+                >
+                  <FiMinimize2 /> Collapse All
+                </button>
+              )}
+            </MenuItem>
+          }
+          {onExpandAll &&
+            <MenuItem>
+              {({ focus }) => (
+                <button className={clsx('text-left text-sm w-full flex items-center gap-2', focus ? 'text-main' : 'text-foreground')}
+                  onClick={onExpandAll}
+                >
+                  <FiMaximize2 /> Expand All
                 </button>
               )}
             </MenuItem>
