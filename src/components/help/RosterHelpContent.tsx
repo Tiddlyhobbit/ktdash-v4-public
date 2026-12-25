@@ -6,7 +6,7 @@ export default function RosterHelpContent() {
         <p>
           Use the <strong>"Add Operative"</strong> card to add Operatives to your Roster.
           Use an Operative's menu (⋮) to Edit, Delete, Reserve/Deploy, or reorder it.
-          Tap an Operative's name to collapse or expand its card.
+          Tap an Operative's name to collapse or expand its card, or use <strong>Collapse All</strong> and <strong>Expand All</strong> in the Roster menu (⋮).
         </p>
       </div>
 
@@ -50,8 +50,8 @@ export default function RosterHelpContent() {
       <div>
         <h6 className="text-main">Composition &amp; Deployment</h6>
         <p>
-          The <strong>Composition</strong> button shows your Kill Team's selection rules.
-          Use <strong>Deploy/Reserve</strong> to choose which Operatives are on the board for this game.
+          In the Roster menu (⋮), <strong>Composition</strong> shows your Kill Team's selection rules.
+          Use <strong>Deploy/Reserve</strong> in the same menu to choose which Operatives are on the board for this game.
         </p>
       </div>
 

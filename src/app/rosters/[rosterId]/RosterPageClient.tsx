@@ -9,7 +9,7 @@ import RosterCardMenu from '@/components/roster/RosterCardMenu'
 import RosterEquipment from '@/components/roster/RosterEquipment'
 import RosterOps from '@/components/roster/RosterOps'
 import RosterPloys from '@/components/roster/RosterPloys'
-import { badgeClass, KillteamLink, UserLink } from '@/components/shared/Links'
+import { KillteamLink, UserLink } from '@/components/shared/Links'
 import { Button, Checkbox, Modal } from '@/components/ui'
 import CarouselModal, { CarouselItem } from '@/components/ui/CarouselModal'
 import Markdown from '@/components/ui/Markdown'
@@ -31,7 +31,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FaPencil } from 'react-icons/fa6'
-import { FiDownload, FiInfo, FiList, FiMoreVertical, FiPrinter, FiRotateCcw, FiStar } from 'react-icons/fi'
+import { FiDownload, FiMaximize2, FiMinimize2, FiMoreVertical, FiPrinter, FiRotateCcw, FiStar } from 'react-icons/fi'
 import { toast } from 'sonner'
 import OpponentTab from './OpponentTab'
 
@@ -99,6 +99,8 @@ export default function RosterPageClient({
   const [carouselStartIndex, setCarouselStartIndex] = useState(0)
   const [showDeploymentModal, setShowDeploymentModal] = useState(false)
   const [showHelpModal, setShowHelpModal] = useState(false)
+  const [collapsedOpIds, setCollapsedOpIds] = useState<Set<string>>(new Set())
+  const stickyStartRef = useRef<HTMLDivElement>(null)
 
   // Automatically show the Roster Help content the first time a user looks at one of their Rosters
   // Maintain "seen" state in localStorage
@@ -153,6 +155,10 @@ export default function RosterPageClient({
   const handleTabChange = (newTab: Tab) => {
     setTab(newTab)
 
+    // The tabs stay visible while scrolled down, so start the new tab from its top
+    const stickyStart = stickyStartRef.current
+    if (stickyStart && stickyStart.getBoundingClientRect().top < 0) stickyStart.scrollIntoView()
+
     // Opponent tab is ephemeral — don't pollute the URL
     if (newTab === 'opponent') return
 
@@ -189,6 +195,19 @@ export default function RosterPageClient({
       prev.map(u => (u.opId === updated.opId ? updated : u))
     )
   }
+
+  const toggleOpCollapsed = (opId: string) => {
+    setCollapsedOpIds(prev => {
+      const next = new Set(prev)
+      if (!next.delete(opId)) next.add(opId)
+      return next
+    })
+  }
+
+  const canCollapseAll = ops.some(op => !collapsedOpIds.has(op.opId))
+  const canExpandAll = ops.some(op => collapsedOpIds.has(op.opId))
+  const collapseAllOps = () => setCollapsedOpIds(new Set(ops.map(op => op.opId)))
+  const expandAllOps = () => setCollapsedOpIds(new Set())
 
   const deleteOp = async(opId: string) => {
     // Remove the op locally from the array
@@ -262,6 +281,22 @@ export default function RosterPageClient({
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => window.print())
+    })
+  }
+
+  const handleCompositionClick = () => {
+    showInfoModal({
+      title: 'Composition',
+      body:
+        <div>
+          { roster.killteam?.archetypes &&
+            <>
+              <em className="text-main">Archetypes: {roster.killteam?.archetypes ?? 'None'}</em>
+              <hr className="mx-12 my-2" />
+            </>
+          }
+          <Markdown>{roster.killteam?.composition || ''}</Markdown>
+        </div>
     })
   }
 
@@ -470,6 +505,18 @@ export default function RosterPageClient({
                 <FiPrinter />
               </Button>
             )}
+
+            {/* Owners have this in the roster menu */}
+            {!isOwner && tab === 'operatives' && ops.length > 0 && (
+              <Button
+                className="cursor-pointer items-center p-0 noprint"
+                title={canCollapseAll ? 'Collapse All' : 'Expand All'}
+                aria-label={canCollapseAll ? 'Collapse all operatives' : 'Expand all operatives'}
+                onClick={canCollapseAll ? collapseAllOps : expandAllOps}
+              >
+                {canCollapseAll ? <FiMinimize2 /> : <FiMaximize2 />}
+              </Button>
+            )}
           </div>
 
           {roster.killteamId == 'SPEC-NPO' &&
@@ -528,67 +575,73 @@ export default function RosterPageClient({
         )}
       </div>
 
-      {/* Trackers */}
-      {isOwner && (
-        <div className="sticky top-0 lg:top-[3.5rem] max-w-xl mx-auto z-20 bg-background py-2 px-1 flex gap-2 items-center justify-between noprint" >
-          {[
-            { label: 'TURN', key: 'turn' },
-            { label: 'VP', key: 'VP' },
-            { label: 'CP', key: 'CP' },
-          ].map(({ label, key }) => (
-            <div key={key} className="flex flex-col items-center gap-1">
-              <h6 className="font-bold text-main">{label}:</h6>
-              <div className="flex items-center">
-                {isOwner && (
+      {/* Trackers and tabs - stay at the top (below the desktop nav bar) while scrolling */}
+      <div ref={stickyStartRef} className="lg:scroll-mt-[3.5rem]" />
+      <div className="sticky top-0 lg:top-[3.5rem] z-20 bg-background mb-4 noprint">
+        {/* Trackers */}
+        {isOwner && (
+          <div className="max-w-xl mx-auto py-2 px-1 flex gap-2 items-center justify-between">
+            {[
+              { label: 'TURN', key: 'turn' },
+              { label: 'VP', key: 'VP' },
+              { label: 'CP', key: 'CP' },
+            ].map(({ label, key }) => (
+              <div key={key} className="flex flex-col items-center gap-1">
+                <h6 className="font-bold text-main">{label}:</h6>
+                <div className="flex items-center">
+                  {isOwner && (
+                    <button
+                      className="flex items-center justify-center rounded border border-border w-6 h-6 text-lg"
+                      onClick={() => updateRosterField(key, roster[key as 'turn' | 'VP' | 'CP'] - 1)}
+                    >−</button>
+                  )}
+                  <h4 className="stat w-7 text-center">{roster[key as 'turn' | 'VP' | 'CP']}</h4>
+                  {isOwner && (
+                    <button
+                      className="flex items-center justify-center rounded border border-border w-6 h-6 text-lg"
+                      onClick={() => updateRosterField(key, roster[key as 'turn' | 'VP' | 'CP'] + 1)}
+                    >+</button>
+                  )}
+                </div>
+              </div>
+            ))}
+            <div className="flex flex-col items-center gap-1">
+              <h6 className="font-bold text-main invisible">1</h6>
+              <div key="resetEditRoster" className="flex items-center">
+                <div className="flex gap-2 items-center justify-center">
                   <button
                     className="flex items-center justify-center rounded border border-border w-6 h-6 text-lg"
-                    onClick={() => updateRosterField(key, roster[key as 'turn' | 'VP' | 'CP'] - 1)}
-                  >−</button>
-                )}
-                <h4 className="stat w-7 text-center">{roster[key as 'turn' | 'VP' | 'CP']}</h4>
-                {isOwner && (
-                  <button
-                    className="flex items-center justify-center rounded border border-border w-6 h-6 text-lg"
-                    onClick={() => updateRosterField(key, roster[key as 'turn' | 'VP' | 'CP'] + 1)}
-                  >+</button>
-                )}
-              </div>
-            </div>
-          ))}
-          <div className="flex flex-col items-center gap-1">
-            <h6 className="font-bold text-main invisible">1</h6>
-            <div key="resetEditRoster" className="flex items-center">
-              <div className="flex gap-2 items-center justify-center">
-                <button
-                  className="flex items-center justify-center rounded border border-border w-6 h-6 text-lg"
-                  onClick={handleResetClick}
-                >
-                  <FiRotateCcw/>
-                </button>
-              </div>
-              <div className="flex gap-2 items-center justify-center">
-                <Menu as="div" className="relative justify-center flex-shrink-0 rounded border border-border w-6 h-6 text-lg">
-                  <MenuButton as="button" className="w-full h-full flex items-center justify-center">
-                    <FiMoreVertical />
-                  </MenuButton>
-                  <RosterCardMenu
-                    roster={roster}
-                    isOwner={isOwner}
-                    onEdit={handleEditRosterClick}
-                    onPrint={handleRosterPrint}
-                    onHelp={() => setShowHelpModal(true)}
-                  />
-                </Menu>
+                    onClick={handleResetClick}
+                  >
+                    <FiRotateCcw/>
+                  </button>
+                </div>
+                <div className="flex gap-2 items-center justify-center">
+                  <Menu as="div" className="relative justify-center flex-shrink-0 rounded border border-border w-6 h-6 text-lg">
+                    <MenuButton as="button" className="w-full h-full flex items-center justify-center">
+                      <FiMoreVertical />
+                    </MenuButton>
+                    <RosterCardMenu
+                      roster={roster}
+                      isOwner={isOwner}
+                      onEdit={handleEditRosterClick}
+                      onComposition={handleCompositionClick}
+                      onDeployment={() => setShowDeploymentModal(true)}
+                      onCollapseAll={tab === 'operatives' && canCollapseAll ? collapseAllOps : undefined}
+                      onExpandAll={tab === 'operatives' && canExpandAll ? expandAllOps : undefined}
+                      onPrint={handleRosterPrint}
+                      onHelp={() => setShowHelpModal(true)}
+                    />
+                  </Menu>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
-      <div className="max-w-7xl mx-auto print:max-w-none">
+        )}
         {/* Tabs  */}
         {(isOwner || carouselItems.length > 0 || battlesEnabled) && (
-          <div className="overflow-x-auto px-2 noprint">
-            <div className="flex justify-center space-x-2 border-b border-border mb-4 min-w-max">
+          <div className="max-w-7xl mx-auto overflow-x-auto px-2">
+            <div className="flex justify-center space-x-2 border-b border-border min-w-max">
               <button className={tabClasses(tab === 'operatives')} onClick={() => handleTabChange('operatives')}>
                 Operatives
               </button>
@@ -631,37 +684,13 @@ export default function RosterPageClient({
             </div>
           </div>
         )}
-        
+      </div>
+      <div className="max-w-7xl mx-auto print:max-w-none">
         {/* Tab Content */}
         <div className="leading-relaxed px-1">
           {/* Operatives - always printed regardless of the current tab; other tabs are excluded from print */}
           <div className={tab === 'operatives' ? 'block' : 'hidden print:block'} style={{ pageBreakBefore: 'always'}}>
             <h3 className="font-title text-main text-center printonly mb-2">Operatives</h3>
-            {isOwner && (
-              <div className="flex justify-between items-center mb-2 noprint">
-                <button className={clsx(badgeClass, 'mb-2')} onClick={() => showInfoModal(
-                  {
-                    title: 'Composition',
-                    body:
-                      <div>
-                        { roster.killteam?.archetypes && 
-                          <>
-                            <em className="text-main">Archetypes: {roster.killteam?.archetypes ?? 'None'}</em>
-                            <hr className="mx-12 my-2" />
-                          </>
-                        }
-                        <Markdown>{roster.killteam?.composition || ''}</Markdown>
-                      </div>
-                  }
-                )}>
-                  <FiInfo /> Composition
-                </button>
-                <button className={clsx(badgeClass, 'mb-2')} onClick={() => setShowDeploymentModal(true)}>
-                  <FiList /> Deploy/Reserve
-                </button>
-              </div>
-            )}
-
             <>
               <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                 {/* Deployed Ops */}
@@ -677,6 +706,8 @@ export default function RosterPageClient({
                       allWeaponRules={allWeaponRules}
                       onOpUpdated={updateOp}
                       onOpDeleted={deleteOp}
+                      isCollapsed={collapsedOpIds.has(op.opId)}
+                      onToggleCollapsed={() => toggleOpCollapsed(op.opId)}
                       onMoveUp={isOwner ? () => reorderOp(op.opId, 'up') : () => {}}
                       onMoveDown={isOwner ? () => reorderOp(op.opId, 'down') : () => {}}
                       onMoveFirst={isOwner ? () => reorderOp(op.opId, 'top') : () => {}}
@@ -712,6 +743,8 @@ export default function RosterPageClient({
                       allWeaponRules={allWeaponRules}
                       onOpUpdated={updateOp}
                       onOpDeleted={deleteOp}
+                      isCollapsed={collapsedOpIds.has(op.opId)}
+                      onToggleCollapsed={() => toggleOpCollapsed(op.opId)}
                       onMoveUp={isOwner ? () => reorderOp(op.opId, 'up') : () => {}}
                       onMoveDown={isOwner ? () => reorderOp(op.opId, 'down') : () => {}}
                       onMoveFirst={isOwner ? () => reorderOp(op.opId, 'top') : () => {}}
