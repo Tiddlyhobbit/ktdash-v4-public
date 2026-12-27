@@ -1,7 +1,6 @@
 import nextPlugin from '@next/eslint-plugin-next'
 import tseslint from '@typescript-eslint/eslint-plugin'
 import tsparser from '@typescript-eslint/parser'
-import reactPlugin from 'eslint-plugin-react'
 import reactHooksPlugin from 'eslint-plugin-react-hooks'
 import unusedImports from 'eslint-plugin-unused-imports'
 
@@ -21,7 +20,6 @@ export default [
     },
     plugins: {
       '@typescript-eslint': tseslint,
-      'react': reactPlugin,
       'react-hooks': reactHooksPlugin,
       'next': nextPlugin,
       'unused-imports': unusedImports,
@@ -29,19 +27,14 @@ export default [
     rules: {
       'quotes': ['warn', 'single'],
       'semi': ['warn', 'never'],
-      '@typescript-eslint/no-unused-vars': ['warn', {
-        vars: 'all',
-        args: 'after-used',
-        ignoreRestSiblings: true,
-        argsIgnorePattern: '^_',
-        varsIgnorePattern: '^_'
-      }],
+      // Covered by unused-imports/no-unused-vars below
+      '@typescript-eslint/no-unused-vars': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-empty-function': 'off',
-      'react/react-in-jsx-scope': 'off',
-      'react/prop-types': 'off',
       'indent': ['warn', 2],
       'prefer-const': 'warn',
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
       'no-unused-vars': 'off',
       'unused-imports/no-unused-imports': 'warn',
       'unused-imports/no-unused-vars': [
@@ -53,11 +46,6 @@ export default [
           argsIgnorePattern: '^_'
         }
       ]
-    },
-    settings: {
-      react: {
-        version: 'detect',
-      },
     },
   },
 ]

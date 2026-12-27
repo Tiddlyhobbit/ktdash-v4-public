@@ -1,7 +1,7 @@
 'use client'
 
 import { KillteamLink, RosterLink } from '@/components/shared/Links'
-import PortraitCropper, { getCroppedBlob } from '@/components/shared/PortraitCropper'
+import PortraitCropper, { getCroppedBlob, usePortraitImage } from '@/components/shared/PortraitCropper'
 import { Button, Checkbox, Input, Label, Modal } from '@/components/ui'
 import Markdown from '@/components/ui/Markdown'
 import { AbilityPlain, KillteamPlain, OpTypePlain, OptionPlain, RosterPlain, WeaponPlain, WeaponProfilePlain } from '@/types'
@@ -18,7 +18,6 @@ const MDEditor = dynamic(() => import('@uiw/react-md-editor'), { ssr: false })
 const MAXOPTYPES = 30
 const MAXWEAPONS = 65
 const MAXWEAPONPROFILES = 8
-const MAX_PORTRAIT_BYTES = 10 * 1024 * 1024 // 10MB
 
 const NAME_TYPES = [
   'AESBAER',
@@ -48,7 +47,6 @@ type RosterSummary = Pick<RosterPlain, 'rosterId' | 'rosterName'> & {
 
 export default function KillteamEditorClient({killteam}: { killteam: KillteamPlain }) {
   const router = useRouter()
-  const [error, setError] = useState<string | null>(null)
   const [team, setTeam] = useState<KillteamPlain>(killteam)
   const descTimer = useRef<NodeJS.Timeout | null>(null)
   const compTimer = useRef<NodeJS.Timeout | null>(null)
@@ -58,8 +56,7 @@ export default function KillteamEditorClient({killteam}: { killteam: KillteamPla
   const ployTimers = useRef<Record<string, NodeJS.Timeout | null>>({})
 
   // ===== Tabs (local, no URL changes) =====
-  const validTabs = ['general', 'operatives', 'ploys', 'equipments', 'portrait'] as const
-  type Tab = typeof validTabs[number]
+  type Tab = 'general' | 'operatives' | 'ploys' | 'equipments' | 'portrait'
   const [tab, setTab] = useState<Tab>('general')
   const [selectedOpTypeId, setSelectedOpTypeId] = useState<string>(killteam.opTypes[0]?.opTypeId ?? '')
   const [showWeapons, setShowWeapons] = useState(false)
@@ -100,7 +97,7 @@ export default function KillteamEditorClient({killteam}: { killteam: KillteamPla
   const Stats = dynamic(() => import('@/components/killteam/KillteamStats'), { ssr: false })
 
   // Portrait state
-  const [rawImageSrc, setRawImageSrc] = useState<string | null>(null)
+  const { imageSrc: rawImageSrc, isPreparing: isPreparingImage, selectFile: selectPortraitFile, clear: clearPortraitImage } = usePortraitImage()
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
@@ -342,7 +339,7 @@ export default function KillteamEditorClient({killteam}: { killteam: KillteamPla
           cache: 'no-store',
         })
         if (!cancelled) setHasPortrait(res.ok)
-      } catch (err) {
+      } catch {
         if (!cancelled) setHasPortrait(false)
       }
     }
@@ -521,7 +518,6 @@ export default function KillteamEditorClient({killteam}: { killteam: KillteamPla
         const err = await res.json().catch(() => ({} as any))
         throw new Error(err?.error || 'Save failed')
       }
-      const updated = await res.json()
       toast.success('Operative type saved')
     } catch (e: any) {
       toast.error(e?.message || 'Save failed')
@@ -1306,10 +1302,10 @@ export default function KillteamEditorClient({killteam}: { killteam: KillteamPla
 
   const missingDefaultRoster = !!team.defaultRosterId && !ownedRosters.some(r => r.rosterId === team.defaultRosterId)
 
-  if (error || !killteam) {
+  if (!killteam) {
     return (
       <div className="px-1 py-8 max-w-7xl mx-auto">
-        <p className="text-sm text-destructive">{error ?? 'Killteam not found'}</p>
+        <p className="text-sm text-destructive">Killteam not found</p>
       </div>
     )
   }
@@ -1869,7 +1865,6 @@ export default function KillteamEditorClient({killteam}: { killteam: KillteamPla
                                   className="p-1 border border-main rounded hover:bg-muted/20"
                                   aria-label="Drag to reorder"
                                   title="Drag to reorder"
-                                  onMouseDown={(e) => { /* purely visual, drag is on card */ }}
                                 >
                                   <FiMove />
                                 </button>
@@ -2325,7 +2320,7 @@ export default function KillteamEditorClient({killteam}: { killteam: KillteamPla
                 <div className="flex items-center justify-between">
                   <button
                     className="text-xs text-muted underline"
-                    onClick={() => { setRawImageSrc(null); setCroppedAreaPixels(null) }}
+                    onClick={() => { clearPortraitImage(); setCroppedAreaPixels(null) }}
                   >
                     Choose different image
                   </button>
@@ -2348,7 +2343,7 @@ export default function KillteamEditorClient({killteam}: { killteam: KillteamPla
                           throw new Error(err?.error || 'Upload failed')
                         }
                         toast.success('Portrait uploaded')
-                        setRawImageSrc(null)
+                        clearPortraitImage()
                         setCroppedAreaPixels(null)
                         setHasPortrait(true)
                         setPortraitBust(Date.now())
@@ -2368,19 +2363,18 @@ export default function KillteamEditorClient({killteam}: { killteam: KillteamPla
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] || null
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = '' // allow re-selecting the same file
                     setUploadError(null)
-                    if (!f) return
-                    if (f.size > MAX_PORTRAIT_BYTES) {
-                      setUploadError('File too large. Max size is 10MB.')
-                      return
-                    }
-                    setRawImageSrc(URL.createObjectURL(f))
                     setCroppedAreaPixels(null)
+                    const error = await selectPortraitFile(f)
+                    if (error) setUploadError(error)
                   }}
+                  disabled={isPreparingImage}
                   className="mt-1"
                 />
+                {isPreparingImage && <p className="text-xs text-muted mt-2">Loading image…</p>}
                 <p className="text-xs text-muted mt-2">WebP will be generated at 900x600 and 225x150 (thumbnail).</p>
                 {uploadError && <p className="text-destructive text-sm mt-2">{uploadError}</p>}
               </>

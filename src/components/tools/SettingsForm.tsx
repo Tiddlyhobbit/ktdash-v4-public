@@ -2,9 +2,9 @@
 
 import { Button, Checkbox, Input, Modal, SectionTitle } from '@/components/ui'
 import { useLocalSettings } from '@/hooks/useLocalSettings'
-import { GAME } from '@/lib/config/game_config'
+import { GAME, MIN_PASSWORD_LENGTH } from '@/lib/config/game_config'
 import type { FontFamilySetting } from '@/lib/settings'
-import { signOut, useSession } from 'next-auth/react'
+import { signIn, signOut, useSession } from 'next-auth/react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import AppVersion from './AppVersion'
@@ -17,6 +17,7 @@ export default function SettingsForm() {
   } = useLocalSettings()
   const [deferredPrompt, setDeferredPrompt] = useState<Event | null>(null)
   const [showConfirmLogOut, setShowConfirmLogOut] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [isPrivate, setIsPrivate] = useState<boolean>(false)
@@ -72,8 +73,8 @@ export default function SettingsForm() {
       return
     }
 
-    if (password.length < 6) {
-      toast.error('Password must be at least 6 characters long.')
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      toast.error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`)
       return
     }
 
@@ -84,12 +85,20 @@ export default function SettingsForm() {
 
     const res = await fetch(`/api/users/${session?.user?.userName}/password`, {
       method: 'PUT',
-      body: JSON.stringify({ password }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, password }),
     })
 
     if (res.ok) {
-      toast.success('Password updated')
-      // Optionally reset password fields
+      // Password change logs out every existing session, so back in
+      const login = await signIn('credentials', {
+        userName: session.user.userName,
+        password,
+        redirect: false,
+      })
+      if (login?.ok) toast.success('Password updated')
+      else toast.warning('Password updated. Please log in again.')
+      setCurrentPassword('')
       setPassword('')
       setConfirmPassword('')
     } else if (res.status === 401) {
@@ -146,6 +155,7 @@ export default function SettingsForm() {
                 value={settings.critOps}
                 onChange={(event) => updateSetting('critOps', event.target.value)}
               >
+                <option value="2026">2026</option>
                 <option value="2025">2025</option>
                 <option value="2024">2024</option>
               </select>
@@ -158,6 +168,7 @@ export default function SettingsForm() {
                 value={settings.tacOps}
                 onChange={(event) => updateSetting('tacOps', event.target.value)}
               >
+                <option value="2026">2026</option>
                 <option value="2025">2025</option>
                 <option value="2024">2024</option>
               </select>
@@ -226,6 +237,12 @@ export default function SettingsForm() {
           {/* Change Password */}
           <div>
             <SectionTitle>Change Password</SectionTitle>
+            <Input
+              type="password"
+              placeholder="Current password"
+              value={currentPassword}
+              autoComplete="current-password"
+              onChange={e => setCurrentPassword(e.target.value)} />
             <Input
               type="password"
               placeholder="New password"

@@ -2,7 +2,7 @@
 
 import Markdown from '@/components/ui/Markdown'
 import { DEFAULT_SETTINGS, getSetting } from '@/lib/settings'
-import { CritOps, CritOps2024, KillOpChart, TacOps, TacOps2024 } from '@/lib/utils/operations'
+import { getCritOps, getKillOpChart, getTacOps } from '@/lib/utils/operations'
 import { getRandom } from '@/lib/utils/utils'
 import { RosterPlain } from '@/types'
 import { useEffect, useState } from 'react'
@@ -11,10 +11,9 @@ import { FiStar } from 'react-icons/fi'
 
 type RosterOpsProps = {
   roster?: RosterPlain | null
-  onRosterUpdate?: (updatedRoster: RosterPlain) => void
 }
 
-export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
+export default function RosterOps({ roster }: RosterOpsProps) {
   /*
     Everything below is persisted in localStorage, which the server cannot see.
     Reading it while rendering makes the client's first render disagree with the
@@ -40,8 +39,8 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
     setHydrated(true)
   }, [])
 
-  const critOps = critOpsSetting == '2024' ? CritOps2024 : CritOps
-  const tacOps = tacOpsSetting == '2024' ? TacOps2024 : TacOps
+  const critOps = getCritOps(critOpsSetting)
+  const tacOps = getTacOps(tacOpsSetting)
 
   const teamTacOps = tacOps.filter((op) => roster?.killteam?.archetypes?.includes(op.archetype))
 
@@ -91,7 +90,8 @@ export default function RosterOps({ roster, onRosterUpdate }: RosterOpsProps) {
     (m) => m.title === selectedTacOpTitle
   )
 
-  const selectedKillOp = KillOpChart[Number(startingEnemyOps) - 5]
+  // There is no separate KillOp setting, so it follows the CritOps version
+  const selectedKillOp = getKillOpChart(critOpsSetting)[Number(startingEnemyOps) - 5]
 
   return (
     <div className="max-w-3xl items-center mx-auto">
